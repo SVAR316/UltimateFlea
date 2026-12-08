@@ -193,6 +193,7 @@ const I18N = {
 
     selling: {
       label: "Quick list from stash context menu",
+      priceLabel: "Listing price",
       hint: "When on, right-clicking a stash item shows “UltimateFlea: List” and lists it immediately with a price + tax toast.",
     },
 
@@ -637,6 +638,7 @@ const I18N = {
 
     selling: {
       label: "Быстрый листинг из контекстного меню схрона",
+      priceLabel: "Цена выставления",
       hint: "Если включено, ПКМ по предмету в схроне показывает «UltimateFlea: List» и сразу выставляет лот с уведомлением о цене и комиссии.",
     },
 
@@ -1822,6 +1824,8 @@ const ENUMS = {
   "mod.priceSource": ["tarkovdev", "tarkovmarket"],
   // live = per-item 24h low/high band, spt = SPT's global 0.8-1.2, exact = every offer at the reference price.
   "mod.offerSpread": ["live", "spt", "exact"],
+  // Price used by the stash quick-list button.
+  "mod.quickListPriceMode": ["avg", "min", "max"],
 };
 
 /** Keys whose value is a credential: masked in the form, flagged on the JSON tab. */
@@ -1862,7 +1866,10 @@ const ARRAY_TEMPLATES = {
 };
 
 /** Config keys that have a proper translated label instead of a humanised key. */
-const LABEL_KEYS = { "mod.quickListFromStash": "selling.label" };
+const LABEL_KEYS = {
+  "mod.quickListFromStash": "selling.label",
+  "mod.quickListPriceMode": "selling.priceLabel",
+};
 
 /** Which key names identify an entry in a card list. */
 const ENTRY_TITLE_KEYS = ["id", "label", "name", "category", "tpl"];
@@ -2084,7 +2091,9 @@ function renderForm() {
   if (!isPlainObject(draft)) {
     return `<div class="card"><p class="note">${escapeHtml(t("form.jsonHint"))}</p></div>`;
   }
-  const keys = Object.keys(draft).filter((k) => !only || only.includes(k));
+  const keys = Object.keys(draft).filter((k) => !only || only.includes(k))
+    // The price preset only matters while quick list is on.
+    .filter((k) => !(name === "mod" && k === "quickListPriceMode" && !draft.quickListFromStash));
   if (!keys.length) return `<div class="empty">${escapeHtml(t("form.emptyMap"))}</div>`;
   return `<div class="form" data-form>${keys.map((k) => renderField(`${name}.${k}`, [k], k, draft[k])).join("")}</div>`;
 }
@@ -2360,6 +2369,7 @@ function bindCfgSection(bodyEl, section) {
     const el = e.target;
     if (el instanceof HTMLElement && el.hasAttribute("data-path") && el.dataset.kind === "bool") {
       commitField(el);
+      if (cfg.name === "mod" && el.getAttribute("data-path") === "quickListFromStash") rerenderCfgBody();
     }
   });
 
@@ -4263,7 +4273,7 @@ async function loadSection(opts = {}) {
       tab: "form",
       dirty: false,
       restart: !!section.restart,
-      only: isSelling ? ["quickListFromStash"] : null,
+      only: isSelling ? ["quickListFromStash", "quickListPriceMode"] : null,
       hasSecret: hasSecretField(data),
     };
 

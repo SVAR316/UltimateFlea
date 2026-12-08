@@ -66,11 +66,12 @@ Invalid IDs are skipped and logged as warnings.
 | `exactOfferPrices` | **Deprecated**, replaced by `offerSpread`. Only read when `offerSpread` is absent: `true` = `exact`, `false` = `spt`. It is dropped from `mod.json` the next time the config is saved |
 | `playerOffersOnly` | Only real player listings. Disables virtual (FakePlayer) offers and trader assort listings on the flea |
 | `quickListFromStash` | Client: stash context menu **UltimateFlea: List** lists immediately and shows price + tax toast. Disable to hide the menu item |
+| `quickListPriceMode` | Price used by the quick list button: `min`, `avg` (default) or `max` flea price. Shown in the dashboard Selling card only while `quickListFromStash` is on. Unknown values fall back to `avg` |
 | `debug` | Enables additional logging |
 
 ### Client quick list
 
-With `quickListFromStash: true` (also in BepInEx ConfigurationManager → UltimateFlea Client → Selling), right-click a stash item → **UltimateFlea: List**. The offer is created at the flea average price; a notification shows listed price and commission.
+With `quickListFromStash: true` (also in BepInEx ConfigurationManager → UltimateFlea Client → Selling), right-click a stash item → **UltimateFlea: List**. The offer is created at the flea price chosen by `quickListPriceMode` (`min`, `avg` by default, or `max`; set in the web dashboard, synced to the client on start); a notification shows listed price and commission.
 
 ### `pool.json`
 

@@ -226,6 +226,19 @@ public class ConfigManager(
 
         mod.OfferSpread = mod.ResolveOfferSpread();
         mod.ExactOfferPrices = null;
+
+        var quickMode = mod.QuickListPriceMode?.Trim().ToLowerInvariant();
+        if (quickMode is not (ModConfig.QuickPriceMin or ModConfig.QuickPriceAvg or ModConfig.QuickPriceMax))
+        {
+            if (!string.IsNullOrWhiteSpace(mod.QuickListPriceMode))
+            {
+                logger.Warning($"[UltimateFlea] Unknown quickListPriceMode '{mod.QuickListPriceMode}', expected min, avg or max.");
+            }
+
+            quickMode = ModConfig.QuickPriceAvg;
+        }
+
+        mod.QuickListPriceMode = quickMode;
     }
 
     private void ValidateEconomy(EconomyConfig e)

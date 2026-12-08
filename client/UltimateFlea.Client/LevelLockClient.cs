@@ -46,6 +46,12 @@ namespace UltimateFlea.Client
                     Plugin.QuickListFromStash.Value = mod.QuickListFromStash;
                     Plugin.Log.LogInfo($"[UltimateFlea] Quick list from stash: {mod.QuickListFromStash}");
                 }
+
+                if (mod != null && Plugin.QuickListPriceMode != null && !string.IsNullOrEmpty(mod.QuickListPriceMode))
+                {
+                    Plugin.QuickListPriceMode.Value = mod.QuickListPriceMode;
+                    Plugin.Log.LogInfo($"[UltimateFlea] Quick list price mode: {mod.QuickListPriceMode}");
+                }
             }
             catch (Exception ex)
             {
@@ -57,6 +63,9 @@ namespace UltimateFlea.Client
         {
             [JsonProperty("quickListFromStash")]
             public bool QuickListFromStash { get; set; } = true;
+
+            [JsonProperty("quickListPriceMode")]
+            public string QuickListPriceMode { get; set; } = "avg";
         }
 
         public static bool IsBuyLocked(string tpl, out int requiredLevel)

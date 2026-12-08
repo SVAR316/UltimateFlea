@@ -13,5 +13,6 @@
   "offerSpread": "live",
   "playerOffersOnly": false,
   "quickListFromStash": true,
+  "quickListPriceMode": "avg",
   "debug": false
 }

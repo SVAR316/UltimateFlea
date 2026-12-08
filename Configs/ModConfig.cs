@@ -102,6 +102,14 @@ public record ModConfig
     [JsonPropertyName("quickListFromStash")]
     public bool QuickListFromStash { get; set; } = true;
 
+    public const string QuickPriceMin = "min";
+    public const string QuickPriceAvg = "avg";
+    public const string QuickPriceMax = "max";
+
+    /// <summary>Цена быстрой выставки из схрона: min / avg / max по барахолке.</summary>
+    [JsonPropertyName("quickListPriceMode")]
+    public string? QuickListPriceMode { get; set; } = QuickPriceAvg;
+
     [JsonPropertyName("debug")]
     public bool Debug { get; set; } = false;
 }

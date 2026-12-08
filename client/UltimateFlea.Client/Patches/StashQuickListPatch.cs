@@ -25,8 +25,15 @@ namespace UltimateFlea.Client.Patches
 
         private struct PriceEntry
         {
-            public double Price;
+            public double Min;
+            public double Avg;
+            public double Max;
             public DateTime At;
+
+            public double Price
+            {
+                get { return QuickListState.PickPrice(Min, Avg, Max); }
+            }
         }
 
         private static readonly Dictionary<string, PriceEntry> PriceCache = new Dictionary<string, PriceEntry>();
@@ -77,6 +84,22 @@ namespace UltimateFlea.Client.Patches
             return Math.Max(1d, Math.Round(avg));
         }
 
+        // Chosen mode picks min/avg/max; non-positive choice falls back to avg, then the first positive.
+        public static double PickPrice(double min, double avg, double max)
+        {
+            var mode = (Plugin.QuickListPriceMode != null ? Plugin.QuickListPriceMode.Value : null) ?? "avg";
+            mode = mode.Trim().ToLowerInvariant();
+            double chosen = mode == "min" ? min : mode == "max" ? max : avg;
+            if (chosen <= 0d)
+            {
+                if (avg > 0d) chosen = avg;
+                else if (min > 0d) chosen = min;
+                else if (max > 0d) chosen = max;
+            }
+
+            return NormalizePrice(chosen);
+        }
+
         public static string NeutralLabel()
         {
             return L("Выставить на барахолку", "List on flea");
@@ -121,9 +144,9 @@ namespace UltimateFlea.Client.Patches
             {
                 try
                 {
-                    var price = NormalizePrice(prices.avg);
-                    PriceCache[tpl] = new PriceEntry { Price = price, At = DateTime.UtcNow };
-                    onPrice(price);
+                    var entry = new PriceEntry { Min = prices.min, Avg = prices.avg, Max = prices.max, At = DateTime.UtcNow };
+                    PriceCache[tpl] = entry;
+                    onPrice(entry.Price);
                 }
                 catch (Exception ex)
                 {
