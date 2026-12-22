@@ -153,10 +153,7 @@ internal static class TradeHookHelper
     private sealed record PendingBuy(ProcessRagfairTradeRequestData Request, List<MongoId> Tpls);
 }
 
-// ConfirmRagfairTrading is guarded by the level locks AND hooked for demand tracking. Both used to
-// live in separate patch classes, where Harmony gives no ordering guarantee between the prefixes -
-// the capture could run for a trade the level lock had already rejected. One class, one explicit
-// order: level lock decides first, and only an allowed trade is ever captured.
+// ConfirmRagfairTrading is hooked for demand tracking only: the level lock is SPT's own now.
 public class ConfirmRagfairTradingPatch : AbstractPatch
 {
     protected override MethodBase GetTargetMethod()
@@ -167,16 +164,9 @@ public class ConfirmRagfairTradingPatch : AbstractPatch
     }
 
     [PatchPrefix]
-    public static bool Prefix(PmcData pmcData, ProcessRagfairTradeRequestData request, MongoId sessionID, ref ItemEventRouterResponse __result)
+    public static bool Prefix(ProcessRagfairTradeRequestData request)
     {
-        // 1. Level lock. A blocked trade returns before anything is captured.
-        if (!LevelLockGate.Allow(LevelLockGate.CheckBuy(pmcData, request), sessionID, ref __result))
-        {
-            TradeHookHelper.DiscardBuys();
-            return false;
-        }
-
-        // 2. The trade is allowed to run: remember what is being bought for the postfix.
+        // Remember what is being bought for the postfix.
         TradeHookHelper.CaptureBuys(request);
         return true;
     }

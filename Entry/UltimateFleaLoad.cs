@@ -13,8 +13,7 @@ namespace UltimateFlea.Entry;
 public class UltimateFleaEarlyLoad(
     ISptLogger<UltimateFleaEarlyLoad> logger,
     ConfigManager configManager,
-    RagfairSettingsPatcher ragfairSettingsPatcher,
-    LevelLockService levelLocks) : IOnLoad
+    RagfairSettingsPatcher ragfairSettingsPatcher) : IOnLoad
 {
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
@@ -27,7 +26,6 @@ public class UltimateFleaEarlyLoad(
         }
 
         ragfairSettingsPatcher.Apply();
-        levelLocks.RegisterLocales();
 
         return Task.CompletedTask;
     }
@@ -40,7 +38,7 @@ public class UltimateFleaLoad(
     ConfigManager configManager,
     PoolManager poolManager,
     EconomyEngine economyEngine,
-    LevelLockService levelLocks) : IOnLoad
+    LevelOverrideService levelOverrides) : IOnLoad
 {
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
@@ -64,7 +62,7 @@ public class UltimateFleaLoad(
             economyEngine.Initialize();
         }
 
-        levelLocks.Apply();
+        levelOverrides.Apply();
 
         logger.Success("[UltimateFlea] Loaded. Web UI: /ultimateflea/app.html");
         return Task.CompletedTask;

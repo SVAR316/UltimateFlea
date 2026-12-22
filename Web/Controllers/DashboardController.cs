@@ -14,7 +14,7 @@ public class DashboardController(
     DashboardService dashboard,
     EconomyEngine economyEngine,
     PoolManager poolManager,
-    LevelLockService levelLocks,
+    LevelOverrideService levelOverrides,
     PresetService presets,
     ItemCatalogService itemCatalog,
     ResetService resetService) : ControllerBase
@@ -61,7 +61,7 @@ public class DashboardController(
 
         if (name.Equals("levels", StringComparison.OrdinalIgnoreCase))
         {
-            try { levelLocks.Apply(); }
+            try { levelOverrides.Apply(); }
             catch (Exception ex) { return Ok(new { ok = true, restartRecommended = true, warning = ex.Message }); }
         }
 
@@ -172,7 +172,7 @@ public class DashboardController(
 
         if (result.Applied.Contains("levels"))
         {
-            try { levelLocks.Apply(); }
+            try { levelOverrides.Apply(); }
             catch (Exception ex) { restart = true; warning = LocalizedText.Join(warning, Technical(ex.Message)); }
         }
 
@@ -223,12 +223,12 @@ public class DashboardController(
             poolManager.Apply();
         }
 
-        levelLocks.Apply();
+        levelOverrides.Apply();
 
         return Ok(new
         {
             ok = true,
-            note = "Configs reloaded. Pool and level locks re-applied. Pricing/economy may need a server restart to fully rebuild.",
+            note = "Configs reloaded. Pool and level overrides re-applied. Pricing/economy may need a server restart to fully rebuild.",
         });
     }
 

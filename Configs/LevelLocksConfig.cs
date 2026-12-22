@@ -2,34 +2,43 @@ using System.Text.Json.Serialization;
 
 namespace UltimateFlea.Configs;
 
+/// <summary>
+/// Optional overrides on top of SPT 5's native flea level lock (RagfairLevelToTrade on handbook
+/// categories and items). Nothing here is needed for the lock itself; the file only changes values.
+/// </summary>
 public record LevelLocksConfig
 {
+    /// <summary>On: apply the overrides below. Off: SPT's own values are restored.</summary>
     [JsonPropertyName("enabled")]
     public bool Enabled { get; set; } = true;
 
-    /// <summary>
-    /// Base table the user's items/categories are merged on top of: "bundled" (default, config/levels_bundled.json),
-    /// "spt" (ragfair tieredFlea) or "none". Null in a file means "absent": resolved in ConfigManager.ValidateLevels.
-    /// </summary>
-    [JsonPropertyName("baseTable")]
-    public string? BaseTable { get; set; } = "bundled";
+    /// <summary>Overrides globals RagFair.minUserLevel (flea unlock level). 0 keeps the SPT value.</summary>
+    [JsonPropertyName("minUserLevel")]
+    public int MinUserLevel { get; set; }
 
-    /// <summary>Deprecated alias of baseTable (true = "spt", false = "none"); only read when baseTable is absent.</summary>
+    /// <summary>Item TPL -> RagfairLevelToTrade of that item. 0 clears the item's own lock, -1 = never tradeable.</summary>
+    [JsonPropertyName("items")]
+    public Dictionary<string, int> Items { get; set; } = new();
+
+    /// <summary>Handbook category ID -> RagfairLevelToTrade of that category (children inherit it). 0 clears the category's own lock.</summary>
+    [JsonPropertyName("categories")]
+    public Dictionary<string, int> Categories { get; set; } = new();
+
+    // Keys of the SPT 4 self-made lock module. Read only so an old levels.json still loads; they are
+    // ignored (one warning) and dropped on the next save.
+    [JsonPropertyName("baseTable")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BaseTable { get; set; }
+
     [JsonPropertyName("useSptDefaults")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? UseSptDefaults { get; set; }
 
     [JsonPropertyName("lockBuying")]
-    public bool LockBuying { get; set; } = true;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LockBuying { get; set; }
 
     [JsonPropertyName("lockSelling")]
-    public bool LockSelling { get; set; } = true;
-
-    /// <summary>Item TPL -> required level. 0 removes a default lock.</summary>
-    [JsonPropertyName("items")]
-    public Dictionary<string, int> Items { get; set; } = new();
-
-    /// <summary>Base class / category ID -> required level (nested children included). 0 removes a default lock.</summary>
-    [JsonPropertyName("categories")]
-    public Dictionary<string, int> Categories { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LockSelling { get; set; }
 }

@@ -19,7 +19,7 @@ public record ModConfig
     /// <summary>
     /// Which LIVE provider to use when <see cref="LiveFlea"/> is on: tarkovdev (json.tarkov.dev
     /// avg24h) or tarkovmarket (needs <see cref="TarkovMarketApiKey"/>). "local" is the legacy
-    /// way to say "no live source".
+    /// way to say "no live source". "spt" hands pricing back to SPT 5 itself (see <see cref="IsSptPricing"/>).
     /// </summary>
     [JsonPropertyName("priceSource")]
     public string PriceSource { get; set; } = "tarkovdev";
@@ -40,8 +40,16 @@ public record ModConfig
     [JsonPropertyName("priceFetchTimeoutSeconds")]
     public int PriceFetchTimeoutSeconds { get; set; } = 180;
 
+    public const string SourceSpt = "spt";
+
+    /// <summary>
+    /// priceSource = "spt": SPT simulation. The mod never touches flea prices, never fetches anything and
+    /// leaves SPT 5's own dynamic/live flea pricing alone (pool, player offers, quick list still work).
+    /// </summary>
+    public bool IsSptPricing => string.Equals(PriceSource?.Trim(), SourceSpt, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Back-compat: an old mod.json without liveFlea is live exactly when priceSource named a live provider.</summary>
-    public bool ResolveLiveFlea() => LiveFlea ?? IsLiveProviderName(PriceSource);
+    public bool ResolveLiveFlea() => !IsSptPricing && (LiveFlea ?? IsLiveProviderName(PriceSource));
 
     public static bool IsLiveProviderName(string? name) =>
         string.Equals(name, "tarkovdev", StringComparison.OrdinalIgnoreCase) ||

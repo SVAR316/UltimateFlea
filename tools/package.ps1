@@ -1,9 +1,9 @@
-<#
+﻿<#
  Builds a release zip into dist/. Run from the repo root:  powershell -File tools/package.ps1
  Extract the zip into the SPT game folder root.
 #>
 param(
-    [string]$TarkovDir = "C:\SPT",
+    [string]$TarkovDir = "A:\SPT5.0",
     [string]$Configuration = "Release"
 )
 $ErrorActionPreference = "Stop"
@@ -46,7 +46,7 @@ $deps = Join-Path $serverOut "UltimateFlea.deps.json"
 if (Test-Path $deps) { Copy-Item $deps $modDir }
 Copy-Item (Join-Path $serverOut "wwwroot") (Join-Path $modDir "wwwroot") -Recurse
 Copy-Item (Join-Path $root "docs") (Join-Path $modDir "docs") -Recurse
-foreach ($f in "levels_bundled.json", "pool_bundled.json") {
+foreach ($f in "pool_bundled.json") {
     Copy-Item (Join-Path $root "config\$f") (Join-Path $modDir "config\$f")
 }
 if ($clientDll) {

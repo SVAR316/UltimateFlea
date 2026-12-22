@@ -17,7 +17,13 @@ public class RagfairSettingsPatcher(
         var mod = configManager.Mod;
         var dynamic = ragfairConfig.Dynamic;
 
-        if (mod.PreserveBasePrices)
+        var sptPricing = mod.IsSptPricing;
+        if (sptPricing)
+        {
+            logger.Info("[UltimateFlea] priceSource=spt: SPT's own flea pricing is left untouched (base price, trader floor and offer spread settings are not applied).");
+        }
+
+        if (!sptPricing && mod.PreserveBasePrices)
         {
             dynamic.GenerateBaseFleaPrices.UseHandbookPrice = false;
             dynamic.GenerateBaseFleaPrices.PreventPriceBeingBelowTraderBuyPrice = false;
@@ -26,13 +32,13 @@ public class RagfairSettingsPatcher(
             logger.Info("[UltimateFlea] Handbook price regeneration disabled.");
         }
 
-        if (mod.DisableTraderPriceFloor)
+        if (!sptPricing && mod.DisableTraderPriceFloor)
         {
             dynamic.UseTraderPriceForOffersIfHigher = false;
             logger.Info("[UltimateFlea] Trader price floor disabled.");
         }
 
-        if (mod.ResolveOfferSpread() == ModConfig.SpreadExact)
+        if (!sptPricing && mod.ResolveOfferSpread() == ModConfig.SpreadExact)
         {
             dynamic.PriceRanges.Default.Min = 1.0;
             dynamic.PriceRanges.Default.Max = 1.0;

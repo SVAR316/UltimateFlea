@@ -49,6 +49,14 @@ public class PriceSourceRouter(
         local.Refresh();
 
         var mod = configManager.Mod;
+        if (mod.IsSptPricing)
+        {
+            _active = local;
+            LivePriceCount = 0;
+            logger.Info("[UltimateFlea] Price source: SPT simulation (priceSource='spt'; prices are left to SPT, network not used).");
+            return;
+        }
+
         if (!mod.ResolveLiveFlea())
         {
             _active = local;

@@ -39,6 +39,19 @@ public class EconomyEngine(
     /// <exception cref="InvalidOperationException">The economy state could not be backed up; nothing was changed.</exception>
     public int Initialize(bool refreshPrices = true, bool resetState = false)
     {
+        // SPT simulation: no price source, no state, SPT prices the flea by itself.
+        if (configManager.Mod.IsSptPricing)
+        {
+            lock (_gate)
+            {
+                _state = new ConcurrentDictionary<MongoId, ItemMarketState>();
+                _catalog = ItemCatalog.Empty;
+            }
+
+            logger.Info("[UltimateFlea] Economy simulation skipped: priceSource=spt (SPT's own flea pricing is in use).");
+            return 0;
+        }
+
         // Network fetch stays outside the gate so a slow download never stalls the tick.
         if (refreshPrices)
         {
@@ -285,6 +298,11 @@ public class EconomyEngine(
 
     private void TickLocked()
     {
+        if (configManager.Mod.IsSptPricing)
+        {
+            return;
+        }
+
         var cfg = configManager.Economy;
         var catalog = _catalog;
 

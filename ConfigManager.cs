@@ -205,9 +205,9 @@ public class ConfigManager(
     private void ValidateMod(ModConfig mod)
     {
         mod.PriceSource = string.IsNullOrWhiteSpace(mod.PriceSource) ? "local" : mod.PriceSource.Trim().ToLowerInvariant();
-        if (mod.PriceSource is not ("local" or "tarkovdev" or "tarkovmarket"))
+        if (mod.PriceSource is not ("local" or "tarkovdev" or "tarkovmarket" or ModConfig.SourceSpt))
         {
-            logger.Warning($"[UltimateFlea] Unknown priceSource '{mod.PriceSource}', expected local, tarkovdev or tarkovmarket.");
+            logger.Warning($"[UltimateFlea] Unknown priceSource '{mod.PriceSource}', expected local, tarkovdev, tarkovmarket or spt.");
         }
 
         // An old mod.json has no liveFlea: derive it so behaviour is unchanged, and store the
@@ -279,30 +279,48 @@ public class ConfigManager(
         // nestedCategories is a plain bool (default true); nothing to normalise.
     }
 
-    // baseTable resolution: an explicit baseTable wins. If it is absent but the deprecated useSptDefaults
-    // is present in the file, map true -> "spt" and false -> "none" so existing installs keep their behaviour.
-    // Neither present -> "bundled". The result is stored concretely and the legacy flag cleared.
+    private int _legacyLevelsWarned;
+
+    // SPT 5 has its own flea level lock; levels.json is only an optional override list now. Keys of the
+    // old self-made module are ignored (one warning per process) and dropped on the next save.
     private void ValidateLevels(LevelLocksConfig levels)
     {
-        var table = levels.BaseTable?.Trim().ToLowerInvariant();
-
-        if (string.IsNullOrEmpty(table))
+        if ((levels.BaseTable is not null || levels.UseSptDefaults is not null ||
+             levels.LockBuying is not null || levels.LockSelling is not null) &&
+            Interlocked.Exchange(ref _legacyLevelsWarned, 1) == 0)
         {
-            table = levels.UseSptDefaults switch
-            {
-                true => "spt",
-                false => "none",
-                null => "bundled",
-            };
-        }
-        else if (table is not ("bundled" or "spt" or "none"))
-        {
-            logger.Warning($"[UltimateFlea] Unknown levels baseTable '{levels.BaseTable}', expected bundled, spt or none. Using 'bundled'.");
-            table = "bundled";
+            logger.Warning(
+                "[UltimateFlea] levels.json still has baseTable/useSptDefaults/lockBuying/lockSelling from the SPT 4 version. " +
+                "They are ignored: SPT 5 has a native flea level lock, levels.json only holds overrides now (enabled, minUserLevel, items, categories).");
         }
 
-        levels.BaseTable = table;
+        levels.BaseTable = null;
         levels.UseSptDefaults = null;
+        levels.LockBuying = null;
+        levels.LockSelling = null;
+
+        if (levels.MinUserLevel < 0)
+        {
+            logger.Warning($"[UltimateFlea] levels.minUserLevel {levels.MinUserLevel} is negative, using the SPT value.");
+            levels.MinUserLevel = 0;
+        }
+
+        levels.Items ??= new();
+        levels.Categories ??= new();
+        PruneLevels(levels.Items, "items");
+        PruneLevels(levels.Categories, "categories");
+    }
+
+    private void PruneLevels(Dictionary<string, int> map, string section)
+    {
+        foreach (var (key, level) in map.ToList())
+        {
+            if (level < -1)
+            {
+                logger.Warning($"[UltimateFlea] levels.{section} '{key}': level {level} is invalid (use -1, 0 or a positive level), removed.");
+                map.Remove(key);
+            }
+        }
     }
 
     private void ValidateEvents(EventsConfig events)

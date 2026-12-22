@@ -1,20 +1,26 @@
-using BepInEx;
+﻿using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using UltimateFlea.Client.Patches;
 
 namespace UltimateFlea.Client
 {
-    [BepInPlugin("com.zloymolodoy.ultimateflea", "UltimateFlea Client", "1.3.3")]
-    public class Plugin : BaseUnityPlugin
+    [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+    [BepInDependency("com.sptushonka.core")]
+    public class Plugin : BasePlugin
     {
-        internal static ManualLogSource Log;
+        public const string PluginGuid = "com.zloymolodoy.ultimateflea";
+        public const string PluginName = "UltimateFlea Client";
+        public const string PluginVersion = "2.0.0";
+
+        internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> QuickListFromStash;
         internal static ConfigEntry<string> QuickListPriceMode;
 
-        private void Awake()
+        public override void Load()
         {
-            Log = Logger;
+            Logger = Log;
 
             QuickListFromStash = Config.Bind(
                 "Selling",
@@ -28,15 +34,22 @@ namespace UltimateFlea.Client
                 "avg",
                 "Quick list price: min, avg or max flea price (synced from the server)");
 
-            new RagfairUpdateSettingsPatch().Enable();
-            new SellLevelLockPatch().Enable();
-            new BuyLevelLockShowPatch().Enable();
-            new BuyLevelLockStatusPatch().Enable();
-            new RagfairScreenLockSpritePatch().Enable();
-            new CategoryLevelLabelPatch().Enable();
-            new CategoryShowPatch().Enable();
-            new StashQuickListPatch().Enable();
-            new StashQuickListButtonPatch().Enable();
+            ServerConfigClient.Sync();
+
+            TryEnable(new StashQuickListPatch());
+            TryEnable(new StashQuickListButtonPatch());
+        }
+
+        private static void TryEnable(SPTushonka.Reflection.Patching.ModulePatch patch)
+        {
+            try
+            {
+                patch.Enable();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError($"[UltimateFlea] Failed to enable {patch.GetType().Name}: {ex.Message}");
+            }
         }
     }
 }

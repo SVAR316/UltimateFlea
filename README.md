@@ -1,10 +1,10 @@
-# UltimateFlea
+﻿# UltimateFlea
 
-Flea market mod for SPT 4.1. It lets you manage the item pool, set prices, and simulate supply, demand, early-wipe pricing, market events, and category trends.
+Flea market mod for SPT 5.0. It lets you manage the item pool, set prices, and simulate supply, demand, early-wipe pricing, market events, and category trends.
 
 ## Requirements
 
-- SPT ~4.1
+- SPT ~5.0
 - .NET 10 SDK if you want to build it yourself
 
 ## Web UI
@@ -12,16 +12,16 @@ Flea market mod for SPT 4.1. It lets you manage the item pool, set prices, and s
 After the SPT server starts, open the dashboard in a browser (**https**, not http: SPT uses a self-signed cert, so accept the browser warning):
 
 - **https://127.0.0.1:6969/ultimateflea/app.html**
-- Fallback: `https://127.0.0.1:6969/ultimateflea` (Blazor host → same UI)
+- Fallback: `https://127.0.0.1:6969/ultimateflea` (Blazor host в†’ same UI)
 - Also listed on the SPT landing page card (like QuestCodex)
 
-`http://127.0.0.1:6969/...` → `ERR_EMPTY_RESPONSE` (SPT speaks HTTPS only).
+`http://127.0.0.1:6969/...` в†’ `ERR_EMPTY_RESPONSE` (SPT speaks HTTPS only).
 
 Edit `mod` / `pool` / `pricing` / `economy` / `events` / `trends` / `levels`, toggle stash quick-list, and view economy overview + `economy_state.json`. Pool/pricing/economy may need a server restart for a full rebuild.
 
 ## Build
 
-1. Open `UltimateFlea.csproj` in Visual Studio or Rider
+1. Open `UltimateFlea.csproj` in Visual Studio or Rider (SPT 5.0 server packages are not on NuGet: the project references the DLLs from `$(SptDir)\SPT_Runtime`, default `A:\SPT5.0`; override with `-p:SptDir="C:\SPT"`)
 2. Build the project in Release mode
 3. Copy `bin\Release\UltimateFlea\` to `SPT\user\mods\`
 4. Build `client/UltimateFlea.Client` and copy the DLL to `BepInEx\plugins\UltimateFlea\`
@@ -31,7 +31,7 @@ Config files are stored in `config\` next to the DLL. Economy state is saved to 
 
 ## Building a release
 
-From the repo root: `powershell -File tools/package.ps1` (optional `-TarkovDir "D:\SPT"`, default `C:\SPT`, needed for the client build).
+From the repo root: `powershell -File tools/package.ps1` (optional `-TarkovDir "D:\SPT"`, default `A:\SPT5.0`, needed for the client build).
 
 It builds the server mod and the client plugin in Release and writes `dist/UltimateFlea-<version>.zip` (version read from `UltimateFlea.csproj`). If the client build fails the script warns and produces a server-only zip. Extract the zip into the SPT game folder root: the mod lands in `SPT_Runtime/user/mods/UltimateFlea/`, the client in `BepInEx/plugins/UltimateFlea/`. The zip contains the bundled data (`config/levels_bundled.json`, `config/pool_bundled.json`) but not the user-editable `config/*.json`, so updating never overwrites settings; missing configs fall back to built-in defaults identical to the shipped files. No `.pdb` files are included.
 
@@ -56,7 +56,7 @@ Invalid IDs are skipped and logged as warnings.
 | `enablePricing` | Enables custom prices |
 | `enableEconomy` | Enables the economy simulation |
 | `liveFlea` | `true` = live online prices from the provider named by `priceSource`. `false` = local handbook prices only, the network is never touched. If the key is missing (older `mod.json`), it defaults to `true` only when `priceSource` is `tarkovdev`/`tarkovmarket`, so existing setups behave as before |
-| `priceSource` | Which live provider `liveFlea` uses: `tarkovdev` (default, `avg24hPrice` from `json.tarkov.dev`) or `tarkovmarket` (needs `tarkovMarketApiKey`). `local` is the legacy "no live source" value; with `liveFlea: true` it falls back to `tarkovdev` |
+| `priceSource` | Which live provider `liveFlea` uses: `tarkovdev` (default, `avg24hPrice` from `json.tarkov.dev`) or `tarkovmarket` (needs `tarkovMarketApiKey`). `spt` leaves pricing to SPT 5 itself (see below). `local` is the legacy "no live source" value; with `liveFlea: true` it falls back to `tarkovdev` |
 | `tarkovMarketApiKey` | Optional, empty by default. Used only with `priceSource: "tarkovmarket"`. Experimental, see below |
 | `priceFetchTimeoutSeconds` | Timeout per attempt of the live price download (default `180`, range 10-1800) |
 | `pvePrices` | Uses PvE Tarkov.dev prices instead of regular prices |
@@ -71,7 +71,7 @@ Invalid IDs are skipped and logged as warnings.
 
 ### Client quick list
 
-With `quickListFromStash: true` (also in BepInEx ConfigurationManager → UltimateFlea Client → Selling), right-click a stash item → **UltimateFlea: List**. The offer is created at the flea price chosen by `quickListPriceMode` (`min`, `avg` by default, or `max`; set in the web dashboard, synced to the client on start); a notification shows listed price and commission.
+With `quickListFromStash: true` (also in BepInEx ConfigurationManager в†’ UltimateFlea Client в†’ Selling), right-click a stash item в†’ **UltimateFlea: List**. The offer is created at the flea price chosen by `quickListPriceMode` (`min`, `avg` by default, or `max`; set in the web dashboard, synced to the client on start); a notification shows listed price and commission.
 
 ### `pool.json`
 
@@ -215,7 +215,7 @@ Example: ammo costs more during wipe days 7-14.
 
 ### `trends.json`
 
-Slow sine-wave drifts on parent categories over wipe age. Off by default. Formula: `1 + amplitude * sin(2π * ageDays / periodDays + phase)`.
+Slow sine-wave drifts on parent categories over wipe age. Off by default. Formula: `1 + amplitude * sin(2ПЂ * ageDays / periodDays + phase)`.
 
 | Field | Description |
 | --- | --- |
@@ -251,48 +251,45 @@ Trader assort prices are never changed by this mod.
 
 ### `levels.json`
 
-Level-locked flea trading, like live Tarkov. Off by default.
+SPT 5.0 has its own flea level lock (handbook category `RagfairLevelToTrade`, item `_props.RagfairLevelToTrade`, globals `RagFair.minUserLevel` and `RagfairMinUserLevelByCategory`; checked by `RagfairLevelService`). UltimateFlea no longer ships its own lock: `levels.json` is an **optional override list** that is written straight into those SPT fields. Without overrides SPT's defaults apply untouched.
 
 | Field | Description |
 | --- | --- |
-| `enabled` | Turns level locks on or off |
-| `baseTable` | Table your rules are applied on top of: `bundled` (default, curated UltimateFlea table in `config/levels_bundled.json`, now generated from live tarkov.dev `minLevelForFlea`; see "Bundled live data"), `spt` (SPT's `tieredFlea` from `ragfair.json`) or `none`. A missing or broken bundled file falls back to `spt`, then `none` |
-| `useSptDefaults` | Deprecated alias, used only when `baseTable` is absent: `true` = `spt`, `false` = `none` |
-| `lockBuying` | Players below the level can't buy these items from other players. Offers show as locked on the flea |
-| `lockSelling` | Players below the level can't list these items |
-| `items` | Item TPL -> required level. `0` removes a lock from the base table |
-| `categories` | Category / base class ID -> required level. Nested categories are included. `0` removes a default lock |
+| `enabled` | Apply the overrides below. Off restores SPT's own values (no restart needed) |
+| `minUserLevel` | Overrides the flea unlock level (`RagFair.minUserLevel`, SPT default 15). `0` (default) keeps SPT's value |
+| `items` | Item TPL -> `RagfairLevelToTrade` of that item |
+| `categories` | Handbook category ID -> `RagfairLevelToTrade` of that category (every item below it inherits it) |
 
-Priority is the same as SPT: ammo tier, then exact item, then the highest matching category. Trader offers are never locked.
+Levels: a positive number is the required player level, `0` clears the lock set on **that** item/category, `-1` means never tradeable. SPT locks an offer when the item **or any category above it** requires more than the player's level, so `0` on an item does not open an item inside a locked category: set the category to `0` and lock the items you still want locked. Overrides are re-applied on save, preset apply and reload; removing an override restores the SPT value that was there before. Trader offers are never locked.
 
-Example: armor from level 30, graphics card from level 20, no lock on the default Assault rifle category:
+The old SPT 4 keys (`baseTable`, `useSptDefaults`, `lockBuying`, `lockSelling`) and `config/levels_bundled.json` are gone; an old `levels.json` still loads, those keys are ignored with one warning and dropped on the next save.
+
+Example: flea from level 20, graphics card from level 30, armor category from level 25, Assault rifles unlocked:
 
 ```json
 {
   "enabled": true,
-  "baseTable": "bundled",
-  "lockBuying": true,
-  "lockSelling": true,
+  "minUserLevel": 20,
   "items": {
-    "57347ca924597744596b4e71": 20
+    "57347ca924597744596b4e71": 30
   },
   "categories": {
-    "5448e54d4bdc2dcc718b4568": 30,
+    "5448e54d4bdc2dcc718b4568": 25,
     "5447b5f14bdc2d61278b4567": 0
   }
 }
 ```
 
-The server enforces the locks on its own. The client plugin (see below) is optional.
-
 ## Client plugin
 
-`client/UltimateFlea.Client` is a separate BepInEx plugin, packaged on its own. It loads the level rules from the server (`/ultimateflea/levellocks`).
+`client/UltimateFlea.Client` is a separate BepInEx plugin, packaged on its own. It adds the stash quick list ("UltimateFlea: List"). The level-lock UI and the `/ultimateflea/levellocks` endpoint were removed: SPT 5.0 shows its own level locks.
 
-Build it (needs an installed SPT client):
+Requirements: SPT 5.0 client (IL2CPP, BepInEx 6) with the SPTushonka core plugin (`com.sptushonka.core`). The plugin targets `net10.0`.
+
+Build it (needs an installed SPT 5.0 client that has been launched once, so `BepInEx\interop` exists):
 
 ```
-dotnet build client/UltimateFlea.Client -c Release -p:TarkovDir="C:\SPT"
+dotnet build client/UltimateFlea.Client -c Release -p:TarkovDir="A:\SPT5.0"
 ```
 
 Output: `client/UltimateFlea.Client/bin/Release/BepInEx/plugins/UltimateFlea/`. Copy the `BepInEx` folder into the SPT game folder.
@@ -303,6 +300,8 @@ Buying an item from the flea market increases its `demand`. A completed player o
 ### Price sources
 
 Set `liveFlea` to `true` to use live prices. `priceSource` picks the provider:
+
+- `spt` - **SPT simulation.** The mod does not touch flea prices at all: no download, no economy simulation, no price overrides, no offer spread patch, and `preserveBasePrices` / `disableTraderPriceFloor` / exact spread are not applied. SPT 5.0's own dynamic flea pricing runs as shipped. Pool manager, player offers only and quick list keep working. Needs a restart when switched from another source (prices written earlier stay in memory until then). `liveFlea` is ignored.
 
 - `tarkovdev` - `avg24hPrice` (fallback: `lastLowPrice`) from the static dump at [json.tarkov.dev](https://json.tarkov.dev/endpoints). `pvePrices` switches it to the PvE dump.
 - `tarkovmarket` - **experimental, off by default.** Needs `tarkovMarketApiKey`; reads `api.tarkov-market.app/api/v1/items/all`. The response schema and auth header (`x-api-key`) could not be verified without a key, and PvE support there is unconfirmed. A response with fewer than 300 usable prices is rejected. With an empty key the mod uses `tarkovdev` instead.
@@ -324,14 +323,14 @@ Troubleshooting:
 
 ### Bundled live data and the generator
 
-`config/levels_bundled.json` (per-item `minLevelForFlea`, items with a level above 0) and `config/pool_bundled.json` (`noFlea` items, used by `pool.useLiveBlacklist`) are generated from the tarkov.dev item dump `https://json.tarkov.dev/regular/items`. To refresh them (Python 3, stdlib only):
+`config/pool_bundled.json` (`noFlea` items, used by `pool.useLiveBlacklist`) are generated from the tarkov.dev item dump `https://json.tarkov.dev/regular/items`. To refresh them (Python 3, stdlib only):
 
 ```
 python tools/generate_bundles.py                    # downloads the dump
 python tools/generate_bundles.py --input items.json # uses an already-downloaded dump
 ```
 
-It rewrites both files in `config/` and prints counts per level and the `noFlea` count.
+It rewrites `config/pool_bundled.json` and prints the `noFlea` count.
 
 ## Presets
 

@@ -637,6 +637,7 @@ code, pre, .mono, textarea.code { font-family: var(--mono); }
 .chart-card { display: flex; flex-direction: column; }
 .chart-host { position: relative; min-width: 0; }
 .chart-host svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-host .empty svg { width: 20px; height: 20px; }
 
 .chart-host [data-tip] { cursor: default; }
 .chart-host [data-tip]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }

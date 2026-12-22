@@ -149,7 +149,7 @@ public class PoolManager(
     }
 
     // Does the parent itself, or (nested mode) any ancestor up the _parent chain, match a category rule.
-    // Depth capped at 32 like LevelLockService.BuildCategoryLevels; results are cached per parent by the caller.
+    // Depth capped at 32 (SPT RagfairLevelService walks 32 levels too); results are cached per parent by the caller.
     private static (bool Add, bool Remove) ResolveCategories(
         MongoId parent,
         bool nested,

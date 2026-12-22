@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate config/levels_bundled.json and config/pool_bundled.json from the tarkov.dev item dump.
+"""Regenerate config/pool_bundled.json from the tarkov.dev item dump.
 
 Usage:
   python tools/generate_bundles.py                  # download https://json.tarkov.dev/regular/items
@@ -14,7 +14,6 @@ import json
 import os
 import sys
 import urllib.request
-from collections import Counter
 
 URL = "https://json.tarkov.dev/regular/items"
 MONGO_ID = re.compile(r"[0-9a-fA-F]{24}")
@@ -48,7 +47,7 @@ def main():
     src = (f"generated from the tarkov.dev item dump ({URL}) on {today}, "
            f"{len(items)} items in the dump")
 
-    levels, no_flea, skipped = {}, [], 0
+    no_flea, skipped = [], 0
     for tpl, it in items.items():
         if not isinstance(it, dict):
             continue
@@ -57,30 +56,18 @@ def main():
         if not MONGO_ID.fullmatch(tpl):
             skipped += 1
             continue
-        lvl = it.get("minLevelForFlea") or 0
-        if isinstance(lvl, int) and lvl > 0:
-            levels[tpl] = lvl
         if "noFlea" in (it.get("types") or []):
             no_flea.append(tpl)
     if skipped:
         print(f"skipped {skipped} entries with a non-MongoId key")
-    levels = dict(sorted(levels.items()))
     no_flea.sort()
 
-    write("levels_bundled.json", {
-        "_comment": f"Per-item flea level requirement, field minLevelForFlea, {src}; {len(levels)} items with minLevelForFlea > 0 (0 = no extra requirement). Live Tarkov gates per item, so categories is empty. Regenerate with tools/generate_bundles.py.",
-        "items": levels,
-        "categories": {},
-    })
     write("pool_bundled.json", {
         "_comment": f"Items that cannot be sold on the flea (types contains noFlea), {src}; {len(no_flea)} items. Used when pool.json useLiveBlacklist is true. Regenerate with tools/generate_bundles.py.",
         "noFlea": no_flea,
     })
 
     print(f"items in dump: {len(items)}")
-    print(f"levels_bundled.json: {len(levels)} items")
-    for lvl, n in sorted(Counter(levels.values()).items()):
-        print(f"  level {lvl}: {n}")
     print(f"pool_bundled.json: {len(no_flea)} noFlea items")
 
 

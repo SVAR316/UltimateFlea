@@ -9,7 +9,7 @@ public class DashboardService(
     ConfigManager configManager,
     EconomyEngine economyEngine,
     ChartDataBuilder charts,
-    LevelLockService levelLocks)
+    LevelOverrideService levelOverrides)
 {
     public object GetOverview()
     {
@@ -78,10 +78,10 @@ public class DashboardService(
             levels = new
             {
                 levels.Enabled,
-                levels.BaseTable,
                 items = levels.Items.Count,
                 categories = levels.Categories.Count,
-                rules = levelLocks.GetRules(),
+                minUserLevelOverride = levels.MinUserLevel > 0 ? levels.MinUserLevel : (int?)null,
+                native = levelOverrides.GetStatus(),
             },
             charts = charts.Build(),
             stateFileExists = File.Exists(Path.Combine(configManager.ModPath, "data", "economy_state.json")),

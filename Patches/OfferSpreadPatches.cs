@@ -157,7 +157,7 @@ internal static class OfferSpreadGate
             }
 
             var mod = _config.Mod;
-            if (!mod.Enabled || !mod.EnablePricing || mod.ResolveOfferSpread() != ModConfig.SpreadLive || !_router.IsLiveActive)
+            if (!mod.Enabled || !mod.EnablePricing || mod.IsSptPricing || mod.ResolveOfferSpread() != ModConfig.SpreadLive || !_router.IsLiveActive)
             {
                 return;
             }

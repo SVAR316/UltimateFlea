@@ -1,8 +1,6 @@
 {
   "enabled": true,
-  "baseTable": "bundled",
-  "lockBuying": true,
-  "lockSelling": true,
+  "minUserLevel": 0,
   "items": {},
   "categories": {}
 }

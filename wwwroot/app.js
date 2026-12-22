@@ -103,7 +103,7 @@ const I18N = {
       en: "English",
       ru: "Russian",
       maintenance: "Maintenance",
-      maintenanceHint: "Re-reads every config/*.json from disk and re-applies the item pool and level locks. Use it after editing files by hand.",
+      maintenanceHint: "Re-reads every config/*.json from disk and re-applies the item pool and level overrides. Use it after editing files by hand.",
     },
 
     reset: {
@@ -318,12 +318,13 @@ const I18N = {
       stateFile: "State file",
       present: "present",
       missing: "missing",
-      levels: "Level locks",
-      levelsDetail: "{items} items, {categories} categories, {rules} rules",
+      levels: "Level overrides",
+      levelsDetail: "{items} item and {categories} category overrides on top of SPT's own flea level lock",
+      levelsNative: "SPT lock: {state}, flea unlock level {min}{overridden}",
+      levelsOverridden: " (overridden)",
       poolDetail: "+{add} / -{remove} items, +{addCat} / -{removeCat} categories",
       trends: "Trends",
       trendsDetail: "{total} configured",
-      sptDefaults: "SPT defaults",
     },
 
     presets: {
@@ -395,12 +396,12 @@ const I18N = {
 
     help: {
       mod: {
-        enabled: "Master switch for the whole mod. When off, the server skips the pool, prices, economy and level locks at startup. Takes effect after a restart.",
+        enabled: "Master switch for the whole mod. When off, the server skips the pool, prices, economy and level overrides at startup. Takes effect after a restart.",
         enablePoolManager: "Applies pool.json, which decides what may appear on the flea. Off leaves SPT's default item pool untouched.",
         enablePricing: "Applies your prices from pricing.json (multipliers, fixed prices) at server start. Price setup runs when this or Economy is on, so with Economy on this adds nothing; alone it gives static prices with no simulation.",
         enableEconomy: "Runs the market simulation: buys push prices up, sales push them down, and wipe age, events and trends shift them over time. Off means prices never move after startup, and economy, events and trends have no effect.",
         liveFlea: "On: base prices come from the online provider in Price source. Off: local handbook prices only, the network is never touched. If the download fails, the mod falls back to the disk cache, then to local prices. Items missing from the live feed also use local prices; the startup log says how many.",
-        priceSource: "Online provider used when Live flea is on: tarkovdev (24h average from json.tarkov.dev, the default) or tarkovmarket (experimental, needs an API key). Ignored when Live flea is off.",
+        priceSource: "Where prices come from. tarkovdev (24h average from json.tarkov.dev, the default) or tarkovmarket (experimental, needs an API key) when Live flea is on. spt = SPT simulation: the mod does not touch flea prices at all (no download, no economy price changes, no offer spread patch) and SPT 5's own dynamic flea pricing runs as shipped; Live flea is ignored. Switching to or from spt needs a server restart.",
         tarkovMarketApiKey: "API key for tarkov-market. Only used when Live flea is on and Price source is tarkovmarket; with an empty key the mod uses tarkovdev instead. Never logged.",
         priceFetchTimeoutSeconds: "How long to wait per attempt for the live price download (about 17 MB). Default 180, allowed 10-1800. Raise it on a slow connection. Only matters when Live flea is on.",
         pvePrices: "Use tarkov.dev PvE prices instead of regular ones. Only matters when Live flea is on with tarkovdev as the source.",
@@ -461,13 +462,10 @@ const I18N = {
         trends_phase: "Shift of the wave in radians. 0 starts at the normal price and rising; about 1.57 starts at the peak. Default 0.",
       },
       levels: {
-        enabled: "Master switch for level locks: players below the required level cannot buy or sell the locked items on the flea. Off by default; the mod itself must be on too. Applied when you save.",
-        baseTable: "Table your rules are applied on top of. bundled: UltimateFlea's curated level table (not live-EFT data; real EFT has no per-item flea levels). spt: SPT's built-in tiered flea. none: only your own rules. Default bundled.",
-        useSptDefaults: "Deprecated, use baseTable. Only read when baseTable is absent (on = spt, off = none). Start from SPT's built-in tiered flea levels (live-like), then apply your items and categories on top. Off means only your own rules.",
-        lockBuying: "Block buying locked items below the required level. This also makes the flea UI show those offers as locked.",
-        lockSelling: "Block listing and selling locked items below the required level.",
-        items: "Item ID to the player level required for that item. 0 removes a lock that came from the SPT defaults. An item rule wins over its category.",
-        categories: "Category ID to the player level required, nested subcategories included. 0 removes a default lock.",
+        enabled: "Apply the overrides below on top of SPT 5's own flea level lock (RagfairLevelToTrade). Off restores SPT's values. The lock itself is built into SPT and always on; the mod itself must be on too. Applied when you save.",
+        minUserLevel: "Player level that unlocks the flea market at all (SPT globals RagFair.minUserLevel, SPT default 15). 0 keeps the SPT value.",
+        items: "Item ID to RagfairLevelToTrade of that item: required player level, 0 clears the lock set on this item, -1 = never tradeable. SPT also checks every category above the item, so 0 does not open an item inside a locked category.",
+        categories: "Handbook category ID to RagfairLevelToTrade of that category (items and subcategories below it inherit it). 0 clears the lock set on this category, -1 = never tradeable.",
       },
     },
   },
@@ -548,7 +546,7 @@ const I18N = {
       en: "English",
       ru: "Русский",
       maintenance: "Обслуживание",
-      maintenanceHint: "Перечитывает все config/*.json с диска и заново применяет пул предметов и блокировки по уровню. Пригодится после правки файлов вручную.",
+      maintenanceHint: "Перечитывает все config/*.json с диска и заново применяет пул предметов и переопределения уровней. Пригодится после правки файлов вручную.",
     },
 
     reset: {
@@ -763,12 +761,13 @@ const I18N = {
       stateFile: "Файл состояния",
       present: "есть",
       missing: "отсутствует",
-      levels: "Блокировки по уровню",
-      levelsDetail: "{items} предметов, {categories} категорий, {rules} правил",
+      levels: "Переопределения уровней",
+      levelsDetail: "{items} предметов и {categories} категорий поверх встроенной блокировки по уровню SPT",
+      levelsNative: "Блокировка SPT: {state}, уровень открытия барахолки {min}{overridden}",
+      levelsOverridden: " (переопределён)",
       poolDetail: "+{add} / -{remove} предметов, +{addCat} / -{removeCat} категорий",
       trends: "Тренды",
       trendsDetail: "настроено: {total}",
-      sptDefaults: "Стандарты SPT",
     },
 
     presets: {
@@ -845,7 +844,7 @@ const I18N = {
         enablePricing: "Подставляет цены из pricing.json (множители, фиксированные цены) при старте сервера. Расчёт цен запускается, если включено это или «Экономика», так что при включённой экономике флаг ничего не добавляет; сам по себе даёт статичные цены без симуляции.",
         enableEconomy: "Запускает симуляцию рынка: покупки толкают цену вверх, продажи вниз, а возраст вайпа, события и тренды сдвигают её со временем. Если выключено, после старта цены стоят на месте, а economy, events и trends ни на что не влияют.",
         liveFlea: "Если включено, базовые цены тянутся из интернета у провайдера из Price source. Если выключено, используются только локальные цены из хэндбука, в сеть мод не лезет вообще. Если загрузка не удалась, берётся кэш с диска, а потом локальные цены. Предметы, которых нет в живой выдаче, тоже берутся по локальным ценам; сколько их, пишется в логе при старте.",
-        priceSource: "Откуда брать цены, когда включён Live flea: tarkovdev (средняя за 24 часа с json.tarkov.dev, по умолчанию) или tarkovmarket (экспериментально, нужен ключ API). При выключенном Live flea не используется.",
+        priceSource: "Откуда брать цены. tarkovdev (средняя за 24 часа с json.tarkov.dev, по умолчанию) или tarkovmarket (экспериментально, нужен ключ API), когда включён Live flea. spt = симуляция SPT: мод вообще не трогает цены барахолки (без загрузки, без изменения цен экономикой, без патча разброса лотов), работает штатное динамическое ценообразование SPT 5; Live flea игнорируется. Переключение на spt и обратно требует перезапуска сервера.",
         tarkovMarketApiKey: "Ключ API tarkov-market. Нужен, только если включён Live flea и выбран tarkovmarket; с пустым ключом мод возьмёт tarkovdev. В лог не пишется.",
         priceFetchTimeoutSeconds: "Сколько ждать одну попытку скачать живые цены (около 17 МБ). По умолчанию 180, допустимо 10-1800. На медленном интернете поднимите. Важно только при включённом Live flea.",
         pvePrices: "Брать с tarkov.dev цены PvE вместо обычных. Имеет смысл только при включённом Live flea и источнике tarkovdev.",
@@ -907,13 +906,10 @@ const I18N = {
         trends_phase: "Сдвиг волны в радианах. при 0 старт с обычной цены и вверх, при значении около 1.57 старт с пика. По умолчанию 0.",
       },
       levels: {
-        enabled: "Главный выключатель блокировок по уровню: игроки ниже нужного уровня не могут покупать и продавать заблокированные предметы на барахолке. По умолчанию выкл; сам мод тоже должен быть включён. Применяется при сохранении.",
-        baseTable: "Таблица, поверх которой применяются ваши правила. bundled: собственная таблица уровней UltimateFlea (не данные живой игры; в настоящем EFT уровней по предметам нет). spt: встроенный tiered flea из SPT. none: только ваши правила. По умолчанию bundled.",
-        useSptDefaults: "Устарело, используйте baseTable. Читается только если baseTable не задан (вкл = spt, выкл = none). Взять за основу встроенные уровни tiered flea из SPT (как в живой игре) и накатить поверх свои предметы и категории. Если выключено, только ваши правила.",
-        lockBuying: "Запретить покупку заблокированных предметов ниже нужного уровня. Заодно интерфейс барахолки показывает такие лоты заблокированными.",
-        lockSelling: "Запретить выставлять и продавать заблокированные предметы ниже нужного уровня.",
-        items: "ID предмета и уровень игрока, нужный для него. 0 снимает блокировку, пришедшую из дефолтов SPT. Правило по предмету важнее правила по категории.",
-        categories: "ID категории и нужный уровень игрока, вложенные подкатегории включены. 0 снимает блокировку по умолчанию.",
+        enabled: "Применять переопределения ниже поверх встроенной блокировки барахолки по уровню SPT 5 (RagfairLevelToTrade). Выкл возвращает значения SPT. Сама блокировка встроена в SPT и всегда работает; сам мод тоже должен быть включён. Применяется при сохранении.",
+        minUserLevel: "Уровень игрока, с которого вообще открывается барахолка (SPT globals RagFair.minUserLevel, по умолчанию в SPT 15). 0 оставляет значение SPT.",
+        items: "ID предмета и RagfairLevelToTrade этого предмета: нужный уровень игрока, 0 снимает блокировку, заданную на этом предмете, -1 = торговать нельзя никогда. SPT проверяет и все категории над предметом, поэтому 0 не открывает предмет внутри заблокированной категории.",
+        categories: "ID категории хэндбука и RagfairLevelToTrade этой категории (предметы и подкатегории внутри наследуют его). 0 снимает блокировку, заданную на этой категории, -1 = торговать нельзя никогда.",
       },
     },
   },
@@ -1819,9 +1815,8 @@ function sparkline(w, days, key, color) {
 /** schema path -> allowed string values. */
 const ENUMS = {
   "pool.mode": ["blacklist", "whitelist"],
-  "levels.baseTable": ["bundled", "spt", "none"],
-  // Live provider only; `liveFlea: false` is what selects local handbook prices.
-  "mod.priceSource": ["tarkovdev", "tarkovmarket"],
+  // tarkovdev / tarkovmarket are the live providers (used when liveFlea is on); spt hands pricing back to SPT 5.
+  "mod.priceSource": ["tarkovdev", "tarkovmarket", "spt"],
   // live = per-item 24h low/high band, spt = SPT's global 0.8-1.2, exact = every offer at the reference price.
   "mod.offerSpread": ["live", "spt", "exact"],
   // Price used by the stash quick-list button.
@@ -2185,6 +2180,7 @@ const advCount = (o) => (isPlainObject(o) ? Object.keys(o).length : 0);
 function advisoryItems(s) {
   const mod = s.mod, pr = s.pricing, ec = s.economy, ev = s.events, tr = s.trends;
   const source = String(mod.priceSource ?? "local");
+  if (source === "spt") return null;
   const live = typeof mod.liveFlea === "boolean" ? mod.liveFlea : source !== "local";
   if (!live) return null;
 
@@ -2666,8 +2662,13 @@ function renderOverview(data) {
           addCat: fmtInt(pool.addCategories ?? 0), removeCat: fmtInt(pool.removeCategories ?? 0),
         }))}</p>
         <p class="note tight">${escapeHtml(tp("overview.levelsDetail", {
-          items: fmtInt(levels.items ?? 0), categories: fmtInt(levels.categories ?? 0), rules: fmtInt(levels.rules ?? 0),
-        }))}${levels.baseTable === "spt" ? `. ${escapeHtml(t("overview.sptDefaults"))}` : ""}</p>
+          items: fmtInt(levels.items ?? 0), categories: fmtInt(levels.categories ?? 0),
+        }))}</p>
+        <p class="note tight">${escapeHtml(tp("overview.levelsNative", {
+          state: levels.native?.sptLockEnabled ? t("on") : t("off"),
+          min: fmtInt(levels.native?.minUserLevel ?? 0),
+          overridden: levels.native?.minUserLevelOverridden ? t("overview.levelsOverridden") : "",
+        }))}</p>
       </section>
     </div>
   `;

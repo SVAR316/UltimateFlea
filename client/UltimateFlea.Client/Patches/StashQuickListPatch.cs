@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Comfort.Common;
@@ -11,7 +10,8 @@ using EFT.UI;
 using EFT.UI.Ragfair;
 using EFT.Utilities;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 
@@ -39,7 +39,7 @@ namespace UltimateFlea.Client.Patches
         private static readonly Dictionary<string, PriceEntry> PriceCache = new Dictionary<string, PriceEntry>();
 
         // Only one context menu is open at a time; track the live dynamic entry.
-        public static object CurrentInteraction;
+        public static DynamicContextInteraction CurrentInteraction;
         public static Transform CurrentButton;
         public static string CurrentButtonText;
 
@@ -140,7 +140,7 @@ namespace UltimateFlea.Client.Patches
 
         public static void RequestPrice(RagFair ragfair, string tpl, Action<double> onPrice)
         {
-            ragfair.GetMarketPrices(tpl, prices =>
+            Action<ItemMarketPrices> handler = prices =>
             {
                 try
                 {
@@ -150,14 +150,17 @@ namespace UltimateFlea.Client.Patches
                 }
                 catch (Exception ex)
                 {
-                    Plugin.Log.LogError($"[UltimateFlea] Price callback failed: {ex}");
+                    Plugin.Logger.LogError($"[UltimateFlea] Price callback failed: {ex}");
                 }
-            });
+            };
+
+            ragfair.GetMarketPrices(tpl, (Il2CppSystem.Action<ItemMarketPrices>)handler);
         }
 
-        public static void ApplyLabelToLiveButton(object interaction, string label)
+        public static void ApplyLabelToLiveButton(DynamicContextInteraction interaction, string label)
         {
-            if (interaction == null || !ReferenceEquals(interaction, CurrentInteraction))
+            if (interaction == null || CurrentInteraction == null
+                || interaction.Pointer != CurrentInteraction.Pointer)
             {
                 return;
             }
@@ -180,8 +183,7 @@ namespace UltimateFlea.Client.Patches
         }
 
         // ContextMenuButton keeps the enum name of its interaction (key.ToUpper(), e.g. "ADDOFFER")
-        // in the private _iconLabel text. That is language independent, unlike the caption.
-        private static readonly FieldInfo IconLabelField = AccessTools.Field(typeof(ContextMenuButton), "_iconLabel");
+        // in the _iconLabel text. That is language independent, unlike the caption.
 
         /// <summary>
         /// Places the entry in the slot of the game's own "Add offer" button (right above it), which is
@@ -220,11 +222,6 @@ namespace UltimateFlea.Client.Patches
 
         private static int FindIndexByKey(Transform container, Transform button, string key)
         {
-            if (IconLabelField == null)
-            {
-                return -1;
-            }
-
             for (var i = 0; i < container.childCount; i++)
             {
                 var child = container.GetChild(i);
@@ -235,7 +232,7 @@ namespace UltimateFlea.Client.Patches
 
                 foreach (var menuButton in child.GetComponentsInChildren<ContextMenuButton>(true))
                 {
-                    var label = menuButton == null ? null : IconLabelField.GetValue(menuButton) as TMP_Text;
+                    var label = menuButton == null ? null : menuButton._iconLabel;
                     if (label != null && string.Equals(label.text, key, StringComparison.Ordinal))
                     {
                         return i;
@@ -252,7 +249,7 @@ namespace UltimateFlea.Client.Patches
             var candidates = new List<string>();
             foreach (var key in new[] { "Discard", "DISCARD", "Dispose", "DISPOSE" })
             {
-                candidates.Add(key.Localized());
+                candidates.Add(LocalizationExtensions.Localized(key, EStringCase.None));
             }
 
             for (var i = 0; i < container.childCount; i++)
@@ -304,7 +301,7 @@ namespace UltimateFlea.Client.Patches
 #pragma warning restore CS0618
 
                 var ui = ItemUiContext.Instance;
-                if (ui == null)
+                if (ui == null) // Unity null check
                 {
                     return true;
                 }
@@ -320,7 +317,7 @@ namespace UltimateFlea.Client.Patches
                 if (!_raidCheckLogged)
                 {
                     _raidCheckLogged = true;
-                    Plugin.Log.LogDebug("[UltimateFlea] Raid check failed, allowing entry: " + ex.Message);
+                    Plugin.Logger.LogDebug("[UltimateFlea] Raid check failed, allowing entry: " + ex.Message);
                 }
 
                 return true;
@@ -337,7 +334,7 @@ namespace UltimateFlea.Client.Patches
         {
             try
             {
-                var sprite = ResourcesCache.Pop<Sprite>("Characteristics/Icons/" + EItemInfoButton.AddOffer);
+                var sprite = ResourcesCache.Pop<Sprite>("Characteristics/Icons/" + EItemInfoButton.AddOffer.ToString());
                 if (sprite != null) // Unity null check
                 {
                     return sprite;
@@ -361,7 +358,7 @@ namespace UltimateFlea.Client.Patches
             }
 
             _iconLogged = true;
-            Plugin.Log.LogDebug("[UltimateFlea] " + message);
+            Plugin.Logger.LogDebug("[UltimateFlea] " + message);
         }
 
         private static void LogReorderOnce(string message)
@@ -372,22 +369,12 @@ namespace UltimateFlea.Client.Patches
             }
 
             _reorderLogged = true;
-            Plugin.Log.LogDebug("[UltimateFlea] " + message);
+            Plugin.Logger.LogDebug("[UltimateFlea] " + message);
         }
     }
 
     public class StashQuickListPatch : ModulePatch
     {
-        private static readonly MethodInfo AddDynamic = AccessTools.Method(
-            typeof(ContextInteractions<EItemInfoButton>),
-            "method_2");
-
-        private static readonly FieldInfo DynamicInteractionsField = AccessTools.Field(
-            typeof(ContextInteractions<EItemInfoButton>),
-            "_dynamicInteractions");
-
-        private static readonly FieldInfo KeyField = AccessTools.Field(typeof(DynamicContextInteraction), "Key");
-
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Constructor(
@@ -396,8 +383,8 @@ namespace UltimateFlea.Client.Patches
                 {
                     typeof(ItemContext),
                     typeof(ItemUiContext),
-                    typeof(CompoundItem[]),
-                    typeof(Action),
+                    typeof(Il2CppReferenceArray<CompoundItem>),
+                    typeof(Il2CppSystem.Action),
                 });
         }
 
@@ -406,7 +393,7 @@ namespace UltimateFlea.Client.Patches
         {
             try
             {
-                if (!Plugin.QuickListFromStash.Value || AddDynamic == null || itemContext?.Item == null)
+                if (!Plugin.QuickListFromStash.Value || itemContext == null || itemContext.Item == null)
                 {
                     return;
                 }
@@ -418,36 +405,37 @@ namespace UltimateFlea.Client.Patches
                 }
 
                 var item = itemContext.Item;
-                var tpl = item.TemplateId.ToString();
+                var tpl = item.StringTemplateId;
 
                 double cached;
                 var label = QuickListState.TryGetAnyPrice(tpl, out cached)
                     ? QuickListState.PriceLabel(cached)
                     : QuickListState.NeutralLabel();
 
-                AddDynamic.Invoke(__instance, new object[]
-                {
+                Action onClick = () => ListNow(item);
+                __instance.AddDynamicInteraction(
                     QuickListState.InteractionId,
                     label,
-                    (Action)(() => ListNow(item)),
+                    (Il2CppSystem.Action)onClick,
                     QuickListState.ResolveIcon(),
-                });
+                    null,
+                    null);
 
                 RefreshLabel(__instance, tpl, label);
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError($"[UltimateFlea] Quick list menu entry failed: {ex}");
+                Plugin.Logger.LogError($"[UltimateFlea] Quick list menu entry failed: {ex}");
             }
         }
 
-        private static void RefreshLabel(object instance, string tpl, string shownLabel)
+        private static void RefreshLabel(InventoryItemContextInteractions instance, string tpl, string shownLabel)
         {
             try
             {
-                object interaction = null;
-                var dict = DynamicInteractionsField?.GetValue(instance) as IDictionary;
-                if (dict != null && dict.Contains(QuickListState.InteractionId))
+                DynamicContextInteraction interaction = null;
+                var dict = instance._dynamicInteractions;
+                if (dict != null && dict.ContainsKey(QuickListState.InteractionId))
                 {
                     interaction = dict[QuickListState.InteractionId];
                 }
@@ -458,7 +446,8 @@ namespace UltimateFlea.Client.Patches
                     return;
                 }
 
-                var ragfair = ItemUiContext.Instance?.Session?.RagFair;
+                var ui = ItemUiContext.Instance;
+                var ragfair = ui != null && ui.Session != null ? ui.Session.RagFair : null;
                 if (ragfair == null)
                 {
                     return;
@@ -472,9 +461,9 @@ namespace UltimateFlea.Client.Patches
                         return;
                     }
 
-                    if (interaction != null && KeyField != null)
+                    if (interaction != null)
                     {
-                        KeyField.SetValue(interaction, newLabel);
+                        interaction.Key = newLabel;
                     }
 
                     QuickListState.ApplyLabelToLiveButton(interaction, newLabel);
@@ -482,7 +471,7 @@ namespace UltimateFlea.Client.Patches
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError($"[UltimateFlea] Quick list price label failed: {ex}");
+                Plugin.Logger.LogError($"[UltimateFlea] Quick list price label failed: {ex}");
             }
         }
 
@@ -498,15 +487,14 @@ namespace UltimateFlea.Client.Patches
                 }
 
                 var ui = ItemUiContext.Instance;
-                if (ui?.Session?.RagFair == null)
+                if (ui == null || ui.Session == null || ui.Session.RagFair == null)
                 {
                     Warn(QuickListState.L("Барахолка недоступна", "Ragfair unavailable"));
                     return;
                 }
 
                 var ragfair = ui.Session.RagFair;
-                var inventoryController = AccessTools.Field(typeof(ItemUiContext), "_inventoryController")
-                    ?.GetValue(ui) as InventoryController;
+                var inventoryController = ui._inventoryController;
 
                 if (inventoryController == null)
                 {
@@ -514,7 +502,8 @@ namespace UltimateFlea.Client.Patches
                     return;
                 }
 
-                if (!RagFair.CanBeSelectedAtRagfair(item, inventoryController, out var error))
+                string error;
+                if (!ragfair.CanBeSelectedAtRagfair(item, inventoryController, out error))
                 {
                     Warn(string.IsNullOrEmpty(error)
                         ? QuickListState.L("Этот предмет нельзя выставить", "Cannot list this item")
@@ -522,7 +511,7 @@ namespace UltimateFlea.Client.Patches
                     return;
                 }
 
-                var tpl = item.TemplateId.ToString();
+                var tpl = item.StringTemplateId;
                 double cached;
                 if (QuickListState.TryGetFreshPrice(tpl, out cached))
                 {
@@ -538,14 +527,14 @@ namespace UltimateFlea.Client.Patches
                     }
                     catch (Exception ex)
                     {
-                        Plugin.Log.LogError($"[UltimateFlea] Quick list failed: {ex}");
+                        Plugin.Logger.LogError($"[UltimateFlea] Quick list failed: {ex}");
                         Warn(ex.Message);
                     }
                 });
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError($"[UltimateFlea] Quick list failed: {ex}");
+                Plugin.Logger.LogError($"[UltimateFlea] Quick list failed: {ex}");
                 Warn(ex.Message);
             }
         }
@@ -556,7 +545,7 @@ namespace UltimateFlea.Client.Patches
                 item,
                 item.StackObjectsCount,
                 price,
-                sellInOnePiece: false));
+                false));
 
             var requirement = new BarterTemplate
             {
@@ -565,15 +554,20 @@ namespace UltimateFlea.Client.Patches
                 onlyFunctional = false,
             };
 
-            ui.Session.RagfairAddOffer(
-                false,
-                new[] { item.Id },
-                new[] { requirement },
-                (IResult result) =>
+            var items = new Il2CppStringArray(1);
+            items[0] = item.Id;
+            var requirements = new Il2CppReferenceArray<BarterTemplate>(1);
+            requirements[0] = requirement;
+
+            Action<IResult> onResult = result =>
+            {
+                try
                 {
                     if (result == null || result.Failed)
                     {
-                        Warn(result?.Error ?? QuickListState.L("Не удалось выставить", "List failed"));
+                        Warn(result != null && !string.IsNullOrEmpty(result.Error)
+                            ? result.Error
+                            : QuickListState.L("Не удалось выставить", "List failed"));
                         return;
                     }
 
@@ -582,11 +576,19 @@ namespace UltimateFlea.Client.Patches
                         + QuickListState.L(" | Налог: ", " | Tax: ") + QuickListState.FormatMoney(tax),
                         ENotificationDurationType.Default,
                         ENotificationIconType.RagFair,
-                        null);
+                        null,
+                        false);
 
                     try { ragfair.FilterMyOffers(); }
                     catch { /* ignore */ }
-                });
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Logger.LogError($"[UltimateFlea] Quick list result failed: {ex}");
+                }
+            };
+
+            ui.Session.RagfairAddOffer(false, items, requirements, (Callback)onResult);
         }
 
         private static void Warn(string message)
@@ -601,41 +603,37 @@ namespace UltimateFlea.Client.Patches
     /// </summary>
     public class StashQuickListButtonPatch : ModulePatch
     {
-        private static readonly FieldInfo ButtonsContainerField = AccessTools.Field(
-            typeof(InteractionButtonsContainer),
-            "_buttonsContainer");
-
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(InteractionButtonsContainer), "CreateDynamicContextButton");
         }
 
         [PatchPostfix]
-        public static void Postfix(InteractionButtonsContainer __instance, DynamicContextInteraction __0)
+        public static void Postfix(InteractionButtonsContainer __instance, DynamicContextInteraction interaction)
         {
             try
             {
-                if (__0 == null || __0.Id != QuickListState.InteractionId)
+                if (interaction == null || interaction.Id != QuickListState.InteractionId)
                 {
                     return;
                 }
 
-                var container = ButtonsContainerField?.GetValue(__instance) as Transform;
-                if (container == null || container.childCount == 0)
+                var container = __instance._buttonsContainer;
+                if (container == null || container.childCount == 0) // Unity null check
                 {
                     return;
                 }
 
                 var button = container.GetChild(container.childCount - 1);
-                QuickListState.CurrentInteraction = __0;
+                QuickListState.CurrentInteraction = interaction;
                 QuickListState.CurrentButton = button;
-                QuickListState.CurrentButtonText = __0.Key == null ? null : __0.Key.ToUpper();
+                QuickListState.CurrentButtonText = interaction.Key == null ? null : interaction.Key.ToUpper();
 
                 QuickListState.MoveToPreferredSlot(button, container);
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogDebug($"[UltimateFlea] Quick list button patch failed: {ex.Message}");
+                Plugin.Logger.LogDebug($"[UltimateFlea] Quick list button patch failed: {ex.Message}");
             }
         }
     }
