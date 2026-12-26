@@ -1,4 +1,4 @@
-﻿# UltimateFlea
+# UltimateFlea
 
 Flea market mod for SPT 5.0. It lets you manage the item pool, set prices, and simulate supply, demand, early-wipe pricing, market events, and category trends.
 
@@ -27,13 +27,13 @@ Edit `mod` / `pool` / `pricing` / `economy` / `events` / `trends` / `levels`, to
 4. Build `client/UltimateFlea.Client` and copy the DLL to `BepInEx\plugins\UltimateFlea\`
 5. Start the server
 
-Config files are stored in `config\` next to the DLL. Economy state is saved to `data\economy_state.json`.
+On server startup, UltimateFlea creates missing editable JSON files in `SPT_Runtime/user/mods/UltimateFlea/config/`. Edit them there and restart the server to apply all settings. Economy state is saved to `data\economy_state.json`.
 
 ## Building a release
 
 From the repo root: `powershell -File tools/package.ps1` (optional `-TarkovDir "D:\SPT"`, default `A:\SPT5.0`, needed for the client build).
 
-It builds the server mod and the client plugin in Release and writes `dist/UltimateFlea-<version>.zip` (version read from `UltimateFlea.csproj`). If the client build fails the script warns and produces a server-only zip. Extract the zip into the SPT game folder root: the mod lands in `SPT_Runtime/user/mods/UltimateFlea/`, the client in `BepInEx/plugins/UltimateFlea/`. The zip contains the bundled data (`config/levels_bundled.json`, `config/pool_bundled.json`) but not the user-editable `config/*.json`, so updating never overwrites settings; missing configs fall back to built-in defaults identical to the shipped files. No `.pdb` files are included.
+It builds the server mod and the client plugin in Release and writes `dist/UltimateFlea-<version>.zip` (version read from `UltimateFlea.csproj`). If the client build fails the script warns and produces a server-only zip. Extract the zip into the SPT game folder root: the mod lands in `SPT_Runtime/user/mods/UltimateFlea/`, the client in `BepInEx/plugins/UltimateFlea/`. The zip ships `config/pool_bundled.json`. The server DLL contains templates for the seven editable configs. On startup it creates only missing files, so updates preserve existing settings. No `.pdb` files are included.
 
 ## Item IDs
 

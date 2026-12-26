@@ -189,12 +189,54 @@ public class ConfigManager(
     private static ConfigSlot? FindSlot(string name) =>
         Slots.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    private T ReadConfigFile<T>(string relativeFile) where T : class, new() =>
-        JsonFileStore.ReadOrDefault<T, ConfigManager>(
-            Path.Combine(ModPath, relativeFile),
+    private T ReadConfigFile<T>(string relativeFile) where T : class, new()
+    {
+        var path = Path.Combine(ModPath, relativeFile);
+        if (!File.Exists(path))
+        {
+            try
+            {
+                CreateDefaultConfig(path);
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"[UltimateFlea] Could not create '{path}', using built-in defaults: {ex.Message}");
+            }
+        }
+
+        return JsonFileStore.ReadOrDefault<T, ConfigManager>(
+            path,
             JsonFileStore.Config,
             logger,
             relativeFile) ?? new T();
+    }
+
+    private static void CreateDefaultConfig(string path)
+    {
+        var directory = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(directory);
+        var resource = "UltimateFlea.defaults." + Path.GetFileName(path);
+        using var template = typeof(ConfigManager).Assembly.GetManifestResourceStream(resource)
+            ?? throw new FileNotFoundException($"Missing embedded template {resource}.");
+        var temporary = Path.Combine(directory, Path.GetRandomFileName());
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                template.CopyTo(output);
+            }
+
+            File.Move(temporary, path, overwrite: false);
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            // Another loader or editor created the file first.
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
 
     private static T DeserializeBody<T>(JsonElement body)
     {

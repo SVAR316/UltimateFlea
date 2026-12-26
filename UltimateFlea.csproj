@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <None Include="config\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="config\*.json" Exclude="config\*_bundled.json" LogicalName="UltimateFlea.defaults.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="CopyWwwroot" AfterTargets="Build">
