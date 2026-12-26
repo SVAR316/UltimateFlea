@@ -4,7 +4,7 @@
  *
  * Sections in this file:
  *   1. constants
- *   2. i18n (en / ru)
+ *   2. i18n (en / ru / zh)
  *   3. small utils
  *   4. app state (lang, theme, section, config draft, state table)
  *   5. toasts
@@ -26,7 +26,10 @@ const STATE_PAGE_SIZE = 50;
 
 /* ------------------------------------------------------------------ 2. i18n */
 
+import zh from "./zh.js";
+
 const I18N = {
+  zh,
   en: {
     brandSub: "Server console",
     loading: "Loading…",
@@ -63,7 +66,7 @@ const I18N = {
       overview: "Live snapshot of pool, economy, trades, events and locks.",
       configRestart: "Writes config/*.json. A server restart is recommended for a full rebuild.",
       config: "Writes config/*.json and applies where possible.",
-      selling: "Client stash context-menu quick list.",
+      selling: "Flea price tooltips and quick listing from the stash.",
       settings: "Language, theme and server maintenance for this dashboard.",
       state: "Readonly live price state, one row per item template.",
       presets: "Ready-made config sets. Preview one, then apply it to overwrite the configs it covers.",
@@ -192,6 +195,8 @@ const I18N = {
     },
 
     selling: {
+      tooltip: "Show flea price on hover",
+      tags: "Show flea prices on inventory items",
       label: "Quick list from stash context menu",
       priceLabel: "Listing price",
       hint: "When on, right-clicking a stash item shows “UltimateFlea: List” and lists it immediately with a price + tax toast.",
@@ -409,6 +414,8 @@ const I18N = {
         disableTraderPriceFloor: "Lets offers sit below what traders pay; normally SPT raises such prices up to the trader price. Turn on if you want cheap items to be really cheap. Applied at server start.",
         offerSpread: "How offer prices vary around the reference price. live (default): each item uses its own 24h low/high from tarkov.dev, so the spread matches that item's real market (items without that data use spt). spt: SPT's global random 0.8-1.2 band for every item. exact: every offer at exactly the reference price. Replaces the old exactOfferPrices (true = exact, false = spt). Applied at server start.",
         playerOffersOnly: "Only real player listings: no generated (FakePlayer) offers and no trader assortment on the flea. The flea stays empty until players list something. Applied at server start.",
+        showFleaPrice: "Reference price per item in inventory tooltips. Updates within 30 seconds with F12 → UltimateFlea Client → FleaPriceTooltip set to Server.",
+        showFleaPriceTags: "Show a compact price per unit in the bottom-left corner of each item. Updates within 30 seconds when FleaPriceTags is set to Server in F12.",
         quickListFromStash: "Client option: adds “UltimateFlea: List” to the stash right-click menu to list an item instantly with a price and tax toast. Needs the client plugin. Off hides the menu entry.",
         debug: "Extra detail in the server log (wipe stage, active events and trends, every economy tick). For troubleshooting only; it makes the log noisy.",
       },
@@ -506,7 +513,7 @@ const I18N = {
       overview: "Текущий снимок пула, экономики, сделок, событий и блокировок.",
       configRestart: "Пишет в config/*.json. Для полной пересборки рекомендуется перезапуск сервера.",
       config: "Пишет в config/*.json и применяет изменения там, где это возможно.",
-      selling: "Быстрый листинг из контекстного меню схрона.",
+      selling: "Цена при наведении и быстрая продажа из схрона.",
       settings: "Язык, тема и обслуживание сервера для этой панели.",
       state: "Живое состояние цен только для чтения, по строке на каждый шаблон предмета.",
       presets: "Готовые наборы конфигов. Посмотрите превью и примените: конфиги, которых он касается, будут перезаписаны.",
@@ -635,6 +642,8 @@ const I18N = {
     },
 
     selling: {
+      tooltip: "Показывать цену барахолки при наведении",
+      tags: "Показывать цены на предметах в инвентаре",
       label: "Быстрый листинг из контекстного меню схрона",
       priceLabel: "Цена выставления",
       hint: "Если включено, ПКМ по предмету в схроне показывает «UltimateFlea: List» и сразу выставляет лот с уведомлением о цене и комиссии.",
@@ -852,6 +861,8 @@ const I18N = {
         disableTraderPriceFloor: "Разрешает лотам стоить меньше, чем платит торговец; обычно SPT подтягивает такую цену до торговой. Включайте, если хотите, чтобы дешёвое реально было дешёвым. Применяется при старте сервера.",
         offerSpread: "Как цены лотов отклоняются от справочной. live (по умолчанию): у каждого предмета свой коридор минимум/максимум за 24 часа с tarkov.dev, поэтому разброс соответствует реальному рынку этого предмета (у предметов без этих данных работает spt). spt: общий случайный коридор SPT 0.8-1.2 для всех. exact: все лоты ровно по справочной цене. Заменяет прежний exactOfferPrices (true = exact, false = spt). Применяется при старте сервера.",
         playerOffersOnly: "Только лоты реальных игроков: без сгенерированных (FakePlayer) и без ассортимента торговцев. Пока игроки сами ничего не выставят, барахолка пустая. Применяется при старте сервера.",
+        showFleaPrice: "Справочная цена за единицу в подсказке инвентаря. Обновляется в течение 30 секунд, если в F12 → UltimateFlea Client → FleaPriceTooltip выбран режим Server.",
+        showFleaPriceTags: "Цена за единицу в левом нижнем углу ячейки. Обновляется в течение 30 секунд, если в F12 для FleaPriceTags выбран режим Server.",
         quickListFromStash: "Клиентская опция: ПКМ по предмету в схроне показывает «UltimateFlea: List», предмет сразу выставляется, а в уведомлении видны цена и налог. Нужен клиентский плагин. Если выключено, пункт меню скрыт.",
         debug: "Подробный лог сервера: стадия вайпа, активные события и тренды, каждый тик экономики. Нужен только для отладки, лог сильно разрастается.",
       },
@@ -954,7 +965,7 @@ function fmt(v, digits = 3) {
 function fmtInt(v) {
   const n = Number(v);
   if (!Number.isFinite(n)) return "-";
-  return n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
+  return n.toLocaleString(lang);
 }
 
 function fmtFactor(v) {
@@ -1060,7 +1071,8 @@ let stateView = "table";
 
 function loadLang() {
   try {
-    return localStorage.getItem(LANG_KEY) === "ru" ? "ru" : "en";
+    const saved = localStorage.getItem(LANG_KEY);
+    return Object.hasOwn(I18N, saved) ? saved : "en";
   } catch {
     return "en";
   }
@@ -1090,7 +1102,7 @@ function setTheme(next) {
 }
 
 function setLang(next) {
-  lang = next === "ru" ? "ru" : "en";
+  lang = Object.hasOwn(I18N, next) ? next : "en";
   try { localStorage.setItem(LANG_KEY, lang); } catch { /* ignore */ }
   document.documentElement.lang = lang;
   render();
@@ -1862,15 +1874,43 @@ const ARRAY_TEMPLATES = {
 
 /** Config keys that have a proper translated label instead of a humanised key. */
 const LABEL_KEYS = {
+  "mod.showFleaPrice": "selling.tooltip",
+  "mod.showFleaPriceTags": "selling.tags",
   "mod.quickListFromStash": "selling.label",
   "mod.quickListPriceMode": "selling.priceLabel",
+};
+
+// Keep the literal JSON keys beside localized labels in the editor.
+const ZH_FIELDS = {
+  enabled: "启用", enablePoolManager: "启用物品池管理", enablePricing: "启用自定义定价",
+  enableEconomy: "启用经济模拟", liveFlea: "使用在线价格", priceSource: "价格来源",
+  tarkovMarketApiKey: "Tarkov Market API 密钥", priceFetchTimeoutSeconds: "价格下载超时（秒）",
+  pvePrices: "使用 PvE 价格", preserveBasePrices: "保留基础价格", disableTraderPriceFloor: "取消商人收购价下限",
+  offerSpread: "报价浮动范围", playerOffersOnly: "仅显示玩家挂单", debug: "调试日志",
+  mode: "模式", add: "允许的物品", remove: "禁售物品", addCategories: "允许的类别",
+  removeCategories: "禁售类别", nestedCategories: "包含子类别", useLiveBlacklist: "使用官方禁售清单",
+  globalMultiplier: "全局价格倍率", fixedPrices: "固定价格", itemMultipliers: "物品价格倍率",
+  categoryMultipliers: "类别价格倍率", simIntervalMinutes: "模拟间隔（分钟）", demandPerBuy: "每次购买增加的需求",
+  supplyPerSell: "每次出售增加的供应", priceElasticity: "价格弹性", decayPerTick: "每轮衰减率",
+  settleSpeed: "价格回归速度", noise: "随机波动", minPriceFactor: "最低价格系数", maxPriceFactor: "最高价格系数",
+  wipe: "删档周期", startLengthDays: "初期持续天数", startMultiplier: "初期价格倍率",
+  forceWithLivePrices: "使用在线价格时仍应用", events: "市场事件", id: "标识符", startDay: "开始日",
+  endDay: "结束日", multiplier: "倍率", categories: "类别", items: "物品", trends: "价格趋势",
+  category: "类别", periodDays: "周期（天）", amplitude: "振幅", phase: "相位", minUserLevel: "最低玩家等级",
+};
+
+const ZH_OPTIONS = {
+  blacklist: "黑名单", whitelist: "白名单", live: "在线价格区间", exact: "固定报价",
+  avg: "平均价", min: "最低价", max: "最高价", spt: "SPT", tarkovdev: "tarkov.dev", tarkovmarket: "Tarkov Market",
 };
 
 /** Which key names identify an entry in a card list. */
 const ENTRY_TITLE_KEYS = ["id", "label", "name", "category", "tpl"];
 
 function fieldLabel(schemaPath, key) {
-  return LABEL_KEYS[schemaPath] ? t(LABEL_KEYS[schemaPath]) : humanKey(key);
+  if (LABEL_KEYS[schemaPath]) return t(LABEL_KEYS[schemaPath]);
+  if (lang === "zh" && Object.hasOwn(ZH_FIELDS, key)) return ZH_FIELDS[key];
+  return humanKey(key);
 }
 
 /**
@@ -1887,8 +1927,7 @@ function helpText(schemaPath) {
 }
 
 function helpHtml(schemaPath) {
-  // The selling view already carries its own hint under the toggle.
-  if (cfg?.only) return "";
+  if (cfg?.only && schemaPath.startsWith("mod.quickList")) return "";
   const text = helpText(schemaPath);
   return text ? `<p class="field-help">${escapeHtml(text)}</p>` : "";
 }
@@ -1947,7 +1986,7 @@ function renderValueControl(schemaPath, parts, key, value) {
     const list = options.includes(value) ? options : [String(value), ...options];
     return dropdownHtml({
       value: String(value), label: fieldLabel(schemaPath, key),
-      options: list.map((o) => ({ value: o, label: o })),
+      options: list.map((o) => ({ value: o, label: lang === "zh" && Object.hasOwn(ZH_OPTIONS, o) ? ZH_OPTIONS[o] : o })),
       attrs: `data-path="${pathAttr}" data-kind="str"`,
     });
   }
@@ -3010,6 +3049,7 @@ function renderSettings() {
       <div class="opt-row" role="radiogroup" aria-label="${escapeHtml(t("settings.language"))}">
         <label class="opt"><input type="radio" name="uf-lang" value="en" ${lang === "en" ? "checked" : ""} /><span>${escapeHtml(t("settings.en"))}</span></label>
         <label class="opt"><input type="radio" name="uf-lang" value="ru" ${lang === "ru" ? "checked" : ""} /><span>${escapeHtml(t("settings.ru"))}</span></label>
+        <label class="opt"><input type="radio" name="uf-lang" value="zh" ${lang === "zh" ? "checked" : ""} /><span lang="zh-Hans">简体中文</span></label>
       </div>
       <p class="note">${escapeHtml(t("settings.languageHint"))}</p>
     </section>
@@ -3540,7 +3580,7 @@ function indexCatalog(data) {
 
   const cats = (Array.isArray(data?.categories) ? data.categories : [])
     .filter((c) => c && typeof c.id === "string")
-    .map((c) => ({ ...c, icon: pickSafeIcon(c.icon), hay: pickNorm(`${c.id} ${c.name} ${c.nameRu}`) }));
+    .map((c) => ({ ...c, icon: pickSafeIcon(c.icon), hay: pickNorm([c.id, c.name, c.nameRu, c.nameZh].join(" ")) }));
 
   // The haystack is built once here, not per keystroke.
   const items = (Array.isArray(data?.items) ? data.items : [])
@@ -3552,8 +3592,9 @@ function indexCatalog(data) {
       if (src !== "0" && !sources.has(src)) src = "-1";
       const srcName = src === "0" ? "vanilla" : src === "-1" ? "unknown неизвестный" : (sources.get(src)?.name || "");
       return {
-        id: it.id, en: it.en || "", ru: it.ru || "", se: it.se || "", sr: it.sr || "", cat: it.cat || "", src, ic: it.ic === true,
-        hay: pickNorm(`${it.id} ${it.en} ${it.ru} ${it.se} ${it.sr} ${srcName}`),
+        id: it.id, en: it.en || "", ru: it.ru || "", zh: it.zh || "", cat: it.cat || "", src, ic: it.ic === true,
+        se: it.se || "", sr: it.sr || "", sz: it.sz || "",
+        hay: pickNorm([it.id, it.en, it.ru, it.zh, it.se, it.sr, it.sz, srcName].join(" ")),
       };
     });
 
@@ -3660,16 +3701,17 @@ function pickBtn(schemaPath, pathAttr, mode) {
 }
 
 function pickName(it) {
-  return (lang === "ru" ? it.ru || it.en : it.en || it.ru) || it.id;
+  return it[lang] || it.en || it.ru || it.id;
 }
 
 function pickAlt(it) {
-  const alt = lang === "ru" ? it.en : it.ru;
+  const alt = lang === "en" ? it.ru : it.en;
   return alt && alt !== pickName(it) ? alt : "";
 }
 
 function pickCatName(c) {
-  return (lang === "ru" ? c.nameRu || c.name : c.name || c.nameRu) || c.id;
+  const localized = { ru: c.nameRu, zh: c.nameZh };
+  return localized[lang] || c.name || c.nameRu || c.id;
 }
 
 function pickInitials(text) {
@@ -3697,8 +3739,8 @@ function pickRow(it, i) {
   const isItem = picker.kind === "item";
   const cat = isItem ? catalog.catById.get(it.cat) : it;
   const name = isItem ? pickName(it) : pickCatName(it);
-  const alt = isItem ? pickAlt(it) : (lang === "ru" ? it.name : it.nameRu);
-  const short = isItem ? (lang === "ru" ? it.sr || it.se : it.se || it.sr) : name;
+  const alt = isItem ? pickAlt(it) : (lang === "en" ? it.nameRu : it.name);
+  const short = isItem ? ({ ru: it.sr, zh: it.sz }[lang] || it.se || it.sr) : name;
   const multi = picker.mode === "list";
   const sel = picker.selected.has(it.id);
   const have = picker.have.has(it.id);
@@ -4049,6 +4091,7 @@ function navHtml(section) {
 }
 
 function render() {
+  document.title = `UltimateFlea · ${t("brandSub")}`;
   if (!root) return;
   closeDropdown();
   // The picker host lives inside root and is wiped with it.
@@ -4274,7 +4317,7 @@ async function loadSection(opts = {}) {
       tab: "form",
       dirty: false,
       restart: !!section.restart,
-      only: isSelling ? ["quickListFromStash", "quickListPriceMode"] : null,
+      only: isSelling ? ["showFleaPrice", "showFleaPriceTags", "quickListFromStash", "quickListPriceMode"] : null,
       hasSecret: hasSecretField(data),
     };
 

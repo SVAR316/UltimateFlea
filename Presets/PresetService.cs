@@ -86,20 +86,23 @@ public class PresetService(
         var mods = string.Join(", ", probe.ByMod.Select(m => $"{m.ModName}: {m.Count}"));
         var en = $"Added {probe.Tpls.Count} item(s) to the flea pool";
         var ru = $"Добавлено предметов в пул барахолки: {probe.Tpls.Count}";
+        var zh = $"已向跳蚤市场物品池添加 {probe.Tpls.Count} 件物品";
 
         if (mods.Length > 0)
         {
             en += $" ({mods})";
             ru += $" ({mods})";
+            zh += $"（{mods}）";
         }
 
         if (probe.UnknownSourceCount > 0)
         {
             en += $", {probe.UnknownSourceCount} of unknown source";
             ru += $", с неизвестным источником: {probe.UnknownSourceCount}";
+            zh += $"，其中 {probe.UnknownSourceCount} 件来源不明";
         }
 
-        return new(en + ".", ru + ".");
+        return new(en + ".", ru + ".", zh + "。");
     }
 
     public PresetApplyResult Apply(PresetDefinition def)
@@ -125,10 +128,11 @@ public class PresetService(
                     // The technical detail after the colon comes from the server and is not translated.
                     var saved = string.Join(", ", applied);
                     LocalizedText message = applied.Count == 0
-                        ? new($"Could not apply '{name}': {error}", $"Не удалось применить '{name}': {error}")
+                        ? new($"Could not apply '{name}': {error}", $"Не удалось применить '{name}': {error}", $"无法应用“{name}”：{error}")
                         : new(
                             $"Preset partially applied. Saved: {saved}. Failed on '{name}': {error}. Remaining configs were not changed.",
-                            $"Пресет применён частично. Сохранено: {saved}. Ошибка на '{name}': {error}. Остальные настройки не менялись.");
+                            $"Пресет применён частично. Сохранено: {saved}. Ошибка на '{name}': {error}. Остальные настройки не менялись.",
+                            $"预设仅部分生效。已保存 {saved}。应用“{name}”时出错：{error}。其余配置未更改。");
                     return new(applied, restart, null, message, 400);
                 }
 
@@ -195,6 +199,7 @@ public class PresetService(
         var sample = string.Join(", ", unknown.Take(5));
         return new(
             $"{unknown.Count} item id(s) in the preset are not in this server's item database and were ignored (for example {sample}).",
-            $"Предметов, которых нет в базе этого сервера и которые были проигнорированы: {unknown.Count} (например {sample}).");
+            $"Предметов, которых нет в базе этого сервера и которые были проигнорированы: {unknown.Count} (например {sample}).",
+            $"此服务器的物品数据库中找不到预设中的 {unknown.Count} 个物品 ID（例如 {sample}），已忽略这些 ID。");
     }
 }

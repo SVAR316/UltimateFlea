@@ -65,9 +65,19 @@ Invalid IDs are skipped and logged as warnings.
 | `offerSpread` | How individual offers vary around the reference price: `live` (default) = per-item band from the 24h low/high of the live feed, `spt` = SPT's global random 0.8-1.2 range for every item, `exact` = every offer at exactly the reference price. Only `exact` touches SPT's `PriceRanges`. See "Offer spread" below |
 | `exactOfferPrices` | **Deprecated**, replaced by `offerSpread`. Only read when `offerSpread` is absent: `true` = `exact`, `false` = `spt`. It is dropped from `mod.json` the next time the config is saved |
 | `playerOffersOnly` | Only real player listings. Disables virtual (FakePlayer) offers and trader assort listings on the flea |
+| `showFleaPrice` | Show the flea reference price per unit in inventory tooltips. Enabled by default. Requires the client plugin. |
+| `showFleaPriceTags` | Show compact per-unit prices in the bottom-left corner of examined inventory items. Enabled by default. Requires the client plugin. |
 | `quickListFromStash` | Client: stash context menu **UltimateFlea: List** lists immediately and shows price + tax toast. Disable to hide the menu item |
 | `quickListPriceMode` | Price used by the quick list button: `min`, `avg` (default) or `max` flea price. Shown in the dashboard Selling card only while `quickListFromStash` is on. Unknown values fall back to `avg` |
 | `debug` | Enables additional logging |
+
+### Inventory prices
+
+In the dashboard, open **Selling**, toggle **Show flea price on hover** and save. The client refreshes prices and the dashboard setting every 30 seconds. Hover over an examined item in the inventory grid to see its reference price in roubles. Individual offers can vary around that price.
+
+Toggle **Show flea prices on inventory items** independently for compact price tags. A tag of **~40k** means the price is at least 40,000 and below 41,000 roubles. Hover for the full estimate when tooltips are enabled. Both displays include the value of loaded rounds in a magazine, counting each ammunition type at its own reference price when available. Tooltip text follows the game language (Russian or English, with English as fallback).
+
+In **F12 → UltimateFlea Client → Selling**, set **FleaPriceTooltip** and **FleaPriceTags** separately. Choose **Server** to follow the dashboard (default), **On** to show prices locally or **Off** to hide them. These settings work independently of quick listing.
 
 ### Client quick list
 

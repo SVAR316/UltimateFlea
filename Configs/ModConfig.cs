@@ -106,6 +106,12 @@ public record ModConfig
     [JsonPropertyName("playerOffersOnly")]
     public bool PlayerOffersOnly { get; set; } = false;
 
+    [JsonPropertyName("showFleaPrice")]
+    public bool ShowFleaPrice { get; set; } = true;
+
+    [JsonPropertyName("showFleaPriceTags")]
+    public bool ShowFleaPriceTags { get; set; } = true;
+
     /// <summary>ПКМ в схроне: мгновенная выставка на барахолку.</summary>
     [JsonPropertyName("quickListFromStash")]
     public bool QuickListFromStash { get; set; } = true;

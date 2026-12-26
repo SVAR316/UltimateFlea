@@ -96,7 +96,8 @@ public class ModdedItemsDetector(TemplateTable templates, ItemSourceResolver sou
         {
             return new([], [], 0, new(
                 "No tradable items added by other mods were found. Either no item-adding mods are installed, or their items are quest items, containers, unsaleable or have no price.",
-                "Не найдено торгуемых предметов, добавленных другими модами. Либо моды с новыми предметами не установлены, либо их предметы квестовые, контейнеры, непродаваемые или без цены."));
+                "Не найдено торгуемых предметов, добавленных другими модами. Либо моды с новыми предметами не установлены, либо их предметы квестовые, контейнеры, непродаваемые или без цены.",
+                "未找到其他模组添加的可交易物品。可能未安装添加新物品的模组，或这些模组添加的都是任务物品、容器、无法出售或没有价格的物品。"));
         }
 
         tpls.Sort(StringComparer.Ordinal);

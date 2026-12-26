@@ -10,7 +10,7 @@
     <!-- This mod is loaded by the server from its folder; the host never reads a static web assets manifest.
          Generating one only embeds this machine's absolute paths and host asset routes into the output. -->
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <SptDir Condition="'$(SptDir)' == ''">A:\SPT5.0</SptDir>
     <OutputPath>bin\$(Configuration)\$(ProjectName)\$(AssemblyName)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>

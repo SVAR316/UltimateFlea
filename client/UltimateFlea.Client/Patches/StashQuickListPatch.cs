@@ -51,17 +51,10 @@ namespace UltimateFlea.Client.Patches
         {
             try
             {
-                var culture = LocalizationManager.Instance?.Culture;
-                if (!string.IsNullOrEmpty(culture))
-                {
-                    return culture.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
-                }
-            }
-            catch { /* fall through */ }
-
-            try
-            {
-                return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
+                var localization = LocalizationManager.Instance;
+                var culture = localization?.Culture;
+                if (string.IsNullOrWhiteSpace(culture)) culture = localization?._currentApplicationCulture;
+                return culture?.StartsWith("ru", StringComparison.OrdinalIgnoreCase) == true;
             }
             catch
             {

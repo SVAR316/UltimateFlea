@@ -18,15 +18,17 @@ namespace UltimateFlea.Web;
 
 public sealed record CatalogSource(int Id, string Guid, string Name, string Author);
 
-public sealed record CatalogCategory(string Id, string Name, string NameRu, string? Icon);
+public sealed record CatalogCategory(string Id, string Name, string NameRu, string NameZh, string? Icon);
 
 /// <summary>Short property names on purpose: the names repeat on every one of thousands of rows.</summary>
 public sealed record CatalogItem(
     string Id,
     string En,
     string Ru,
+    string Zh,
     string Se,
     string Sr,
+    string Sz,
     string Cat,
     int Src,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Ic = null);
@@ -105,6 +107,7 @@ public class ItemCatalogService(
         var items = templates.Items;
         var en = locales.GetLocaleDb("en");
         var ru = locales.GetLocaleDb("ru");
+        var zh = locales.GetLocaleDb("ch");
 
         var sources = sourceResolver.Get();
         var tplToGuid = sources.TplToGuid;
@@ -163,6 +166,8 @@ public class ItemCatalogService(
 
             var shortEn = Pick(en, $"{id} ShortName") ?? nameEn;
             var shortRu = Pick(ru, $"{id} ShortName") ?? shortEn;
+            var nameZh = Pick(zh, $"{id} Name") ?? nameEn;
+            var shortZh = Pick(zh, $"{id} ShortName") ?? shortEn;
 
             // 0 = confirmed vanilla (present in the on-disk vanilla list), > 0 = a mod source,
             // -1 = origin unknown. "No mod claimed it" is never reported as vanilla.
@@ -171,7 +176,7 @@ public class ItemCatalogService(
                 : vanilla is not null && vanilla.Contains(id) ? 0
                 : ItemSourceResolver.UnknownSource;
 
-            rows.Add(new CatalogItem(id, nameEn, nameRu, shortEn, shortRu, item.Parent.ToString(), src,
+            rows.Add(new CatalogItem(id, nameEn, nameRu, nameZh, shortEn, shortRu, shortZh, item.Parent.ToString(), src,
                 icons.ContainsKey(id) ? true : null));
             usedCategories.Add(item.Parent);
         }
@@ -200,7 +205,8 @@ public class ItemCatalogService(
                 }
             }
 
-            categories.Add(new CatalogCategory(catId, nameEn, nameRu, icon));
+            var nameZh = Pick(zh, $"{catId} Name") ?? nameEn;
+            categories.Add(new CatalogCategory(catId, nameEn, nameRu, nameZh, icon));
         }
 
         var payload = new CatalogPayload(

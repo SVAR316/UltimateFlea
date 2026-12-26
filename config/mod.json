@@ -12,6 +12,8 @@
   "disableTraderPriceFloor": false,
   "offerSpread": "live",
   "playerOffersOnly": false,
+  "showFleaPrice": true,
+  "showFleaPriceTags": true,
   "quickListFromStash": true,
   "quickListPriceMode": "avg",
   "debug": false

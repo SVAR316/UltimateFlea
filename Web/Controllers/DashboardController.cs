@@ -68,6 +68,15 @@ public class DashboardController(
         return Ok(new { ok = true, restartRecommended });
     }
 
+    [HttpGet("tooltip-prices")]
+    public IActionResult TooltipPrices([FromQuery] bool forceShow = false, [FromQuery] bool forceTags = false)
+    {
+        var mod = configManager.Mod;
+        var tooltip = mod.Enabled && (mod.ShowFleaPrice || forceShow);
+        var tags = mod.Enabled && (mod.ShowFleaPriceTags || forceTags);
+        return Ok(new { tooltip, tags, prices = tooltip || tags ? economyEngine.SnapshotFleaPrices() : null });
+    }
+
     [HttpGet("items")]
     public IActionResult Items()
     {
@@ -138,7 +147,7 @@ public class DashboardController(
         var def = presets.Find(id);
         if (def is null)
         {
-            return NotFound(new { error = new LocalizedText($"Unknown preset '{id}'", $"Неизвестный пресет '{id}'") });
+            return NotFound(new { error = new LocalizedText($"Unknown preset '{id}'", $"Неизвестный пресет '{id}'", $"未知预设“{id}”") });
         }
 
         if (!presets.TryResolve(def, out var configs, out var error))
@@ -155,7 +164,7 @@ public class DashboardController(
         var def = presets.Find(id);
         if (def is null)
         {
-            return NotFound(new { error = new LocalizedText($"Unknown preset '{id}'", $"Неизвестный пресет '{id}'") });
+            return NotFound(new { error = new LocalizedText($"Unknown preset '{id}'", $"Неизвестный пресет '{id}'", $"未知预设“{id}”") });
         }
 
         var result = presets.Apply(def);
@@ -197,7 +206,8 @@ public class DashboardController(
             {
                 warning = LocalizedText.Join(warning, new LocalizedText(
                     $"The preset was applied, but the data reset did not complete: {reset.Error?.En}. Use Reset in Settings.",
-                    $"Пресет применён, но сброс данных не завершился: {reset.Error?.Ru}. Используйте сброс в настройках."));
+                    $"Пресет применён, но сброс данных не завершился: {reset.Error?.Ru}. Используйте сброс в настройках.",
+                    $"预设已应用，但数据重置未完成：{reset.Error?.Zh}。请在设置中重置。"));
             }
         }
 
@@ -206,7 +216,7 @@ public class DashboardController(
 
     // The detail after the colon is the server's own exception text and is not translated.
     private static LocalizedText Technical(string detail) =>
-        new($"A side effect failed: {detail}", $"Побочное действие не выполнено: {detail}");
+        new($"A side effect failed: {detail}", $"Побочное действие не выполнено: {detail}", $"附带操作失败：{detail}");
 
     // Live in-memory state: reading data/economy_state.json here was stale by up to
     // one tick and could catch the file mid-write.
@@ -242,7 +252,8 @@ public class DashboardController(
             {
                 ok = false,
                 error = new LocalizedText("Select at least one of priceCache / economyState.",
-                    "Выберите хотя бы одно: priceCache / economyState."),
+                    "Выберите хотя бы одно: priceCache / economyState.",
+                    "请至少选择一项：priceCache / economyState。"),
             });
         }
 

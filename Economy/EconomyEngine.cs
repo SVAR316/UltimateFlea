@@ -147,6 +147,24 @@ public class EconomyEngine(
         return _state.Count;
     }
 
+    // Use the same price table for UltimateFlea and native SPT pricing.
+    public Dictionary<string, double> SnapshotFleaPrices()
+    {
+        lock (_gate)
+        {
+            var prices = new Dictionary<string, double>(templates.Prices.Count);
+            foreach (var (tpl, price) in templates.Prices)
+            {
+                if (price > 0 && double.IsFinite(price) &&
+                    templates.Items.TryGetValue(tpl, out var item) && item.Properties?.CanSellOnRagfair == true)
+                {
+                    prices[tpl.ToString()] = Math.Round(price);
+                }
+            }
+            return prices;
+        }
+    }
+
     public EconomySnapshot GetSnapshot()
     {
         var catalog = _catalog;

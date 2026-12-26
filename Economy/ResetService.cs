@@ -35,7 +35,7 @@ public class ResetService(
 
         if (!_busy.Wait(0))
         {
-            return Fail(deleted, backups, "A reset is already running.", "Сброс уже выполняется.");
+            return Fail(deleted, backups, "A reset is already running.", "Сброс уже выполняется.", "重置正在进行中。");
         }
 
         try
@@ -43,12 +43,13 @@ public class ResetService(
             if (!configManager.Mod.Enabled || !(configManager.Mod.EnableEconomy || configManager.Mod.EnablePricing))
             {
                 return Fail(deleted, backups, "Economy and pricing are disabled in mod.json, nothing to reset.",
-                    "Экономика и ценообразование отключены в mod.json, сбрасывать нечего.");
+                    "Экономика и ценообразование отключены в mod.json, сбрасывать нечего.",
+                    "mod.json 中已禁用经济和定价功能，无需重置。");
             }
 
             if (string.IsNullOrEmpty(configManager.ModPath))
             {
-                return Fail(deleted, backups, "Mod path is not known yet.", "Путь к моду ещё не известен.");
+                return Fail(deleted, backups, "Mod path is not known yet.", "Путь к моду ещё не известен.", "尚未获取模组路径。");
             }
 
             if (req.PriceCache)
@@ -58,7 +59,8 @@ public class ResetService(
                 {
                     return Fail(deleted, backups,
                         $"Could not delete the price cache (economy untouched): {string.Join("; ", errors)}",
-                        $"Не удалось удалить кэш цен (экономика не тронута): {string.Join("; ", errors)}");
+                        $"Не удалось удалить кэш цен (экономика не тронута): {string.Join("; ", errors)}",
+                        $"无法删除价格缓存（经济数据未更改）：{string.Join("; ", errors)}");
                 }
 
                 // Outside the engine gate: this may be a long download.
@@ -73,7 +75,7 @@ public class ResetService(
             catch (Exception ex)
             {
                 logger.Error($"[UltimateFlea] Reset failed during re-initialize: {ex.Message}", ex);
-                return Fail(deleted, backups, $"Re-initialize failed: {ex.Message}", $"Повторная инициализация не удалась: {ex.Message}");
+                return Fail(deleted, backups, $"Re-initialize failed: {ex.Message}", $"Повторная инициализация не удалась: {ex.Message}", $"重新初始化失败：{ex.Message}");
             }
 
             if (req.EconomyState)
@@ -94,7 +96,7 @@ public class ResetService(
         catch (Exception ex)
         {
             logger.Error($"[UltimateFlea] Reset failed: {ex.Message}", ex);
-            return Fail(deleted, backups, $"Reset failed: {ex.Message}", $"Сброс не удался: {ex.Message}");
+            return Fail(deleted, backups, $"Reset failed: {ex.Message}", $"Сброс не удался: {ex.Message}", $"重置失败：{ex.Message}");
         }
         finally
         {
@@ -102,6 +104,6 @@ public class ResetService(
         }
     }
 
-    private ResetResult Fail(List<string> deleted, List<string> backups, string en, string ru) =>
-        new(false, deleted, backups, priceSource.LivePriceCount, 0, priceSource.Id, new LocalizedText(en, ru));
+    private ResetResult Fail(List<string> deleted, List<string> backups, string en, string ru, string zh) =>
+        new(false, deleted, backups, priceSource.LivePriceCount, 0, priceSource.Id, new LocalizedText(en, ru, zh));
 }

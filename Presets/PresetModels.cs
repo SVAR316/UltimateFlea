@@ -2,12 +2,12 @@ using System.Text.Json;
 
 namespace UltimateFlea.Presets;
 
-/// <summary>Bilingual text; serialised as { "en": ..., "ru": ... } by the camelCase web options.</summary>
-public record LocalizedText(string En, string Ru)
+/// <summary>Serialised as { "en": ..., "ru": ..., "zh": ... } by the camelCase web options.</summary>
+public record LocalizedText(string En, string Ru, string Zh)
 {
-    /// <summary>Both languages joined with a space; either side may be null.</summary>
+    /// <summary>Join corresponding translations. Either side may be null.</summary>
     public static LocalizedText? Join(LocalizedText? a, LocalizedText? b) =>
-        a is null ? b : b is null ? a : new($"{a.En} {b.En}", $"{a.Ru} {b.Ru}");
+        a is null ? b : b is null ? a : new($"{a.En} {b.En}", $"{a.Ru} {b.Ru}", $"{a.Zh}{b.Zh}");
 }
 
 /// <summary>

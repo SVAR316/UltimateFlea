@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 using SPTushonka.Common.Http;
 
 namespace UltimateFlea.Client
@@ -10,13 +12,18 @@ namespace UltimateFlea.Client
     /// </summary>
     internal static class ServerConfigClient
     {
-        private const string Route = "/ultimateflea/api/config/mod";
+        // Dashboard routes return plain JSON. SPT 5's GetJsonAsync expects packed game responses.
+        internal static Task<string> GetDashboardJsonAsync(string route, CancellationToken token = default)
+        {
+            var url = new Uri(new Uri(RequestHandler.Host), route);
+            return RequestHandler.HttpClient.HttpClient.GetStringAsync(url, token);
+        }
 
         public static void Sync()
         {
             try
             {
-                var json = RequestHandler.GetJson(Route);
+                var json = GetDashboardJsonAsync("/ultimateflea/api/config/mod").GetAwaiter().GetResult();
                 var mod = JsonSerializer.Deserialize<ModConfigDto>(json);
                 if (mod == null)
                 {
