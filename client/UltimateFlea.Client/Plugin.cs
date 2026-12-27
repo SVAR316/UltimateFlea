@@ -15,7 +15,7 @@ namespace UltimateFlea.Client
     {
         public const string PluginGuid = "com.zloymolodoy.ultimateflea";
         public const string PluginName = "UltimateFlea Client";
-        public const string PluginVersion = "2.1.0";
+        public const string PluginVersion = "2.1.1";
 
         internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> QuickListFromStash;

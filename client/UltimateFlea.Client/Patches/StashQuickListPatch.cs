@@ -370,19 +370,13 @@ namespace UltimateFlea.Client.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Constructor(
-                typeof(InventoryItemContextInteractions),
-                new[]
-                {
-                    typeof(ItemContext),
-                    typeof(ItemUiContext),
-                    typeof(Il2CppReferenceArray<CompoundItem>),
-                    typeof(Il2CppSystem.Action),
-                });
+            // IL2CPP inlines the inventory menu constructor into this factory.
+            return AccessTools.Method(typeof(ItemUiContext),
+                nameof(ItemUiContext.GetItemContextInteractions), new[] { typeof(ItemContext) });
         }
 
         [PatchPostfix]
-        public static void Postfix(InventoryItemContextInteractions __instance, ItemContext itemContext)
+        public static void Postfix(ContextInteractions<EItemInfoButton> __result, ItemContext itemContext)
         {
             try
             {
@@ -391,8 +385,9 @@ namespace UltimateFlea.Client.Patches
                     return;
                 }
 
-                // Never add the entry in raid (or on screens where the game hides Add offer).
-                if (!QuickListState.IsFleaListingAllowed())
+                var menu = __result?.TryCast<InventoryItemContextInteractions>();
+                if (menu == null || !QuickListState.IsFleaListingAllowed()
+                    || menu._dynamicInteractions?.ContainsKey(QuickListState.InteractionId) == true)
                 {
                     return;
                 }
@@ -406,7 +401,7 @@ namespace UltimateFlea.Client.Patches
                     : QuickListState.NeutralLabel();
 
                 Action onClick = () => ListNow(item);
-                __instance.AddDynamicInteraction(
+                menu.AddDynamicInteraction(
                     QuickListState.InteractionId,
                     label,
                     (Il2CppSystem.Action)onClick,
@@ -414,7 +409,7 @@ namespace UltimateFlea.Client.Patches
                     null,
                     null);
 
-                RefreshLabel(__instance, tpl, label);
+                RefreshLabel(menu, tpl, label);
             }
             catch (Exception ex)
             {
