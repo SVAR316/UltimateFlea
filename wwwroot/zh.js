@@ -1,4 +1,5 @@
 export default {
+  levelsUi: { override: "子级规则优先", unlock: "解除所有等级限制", restore: "恢复保存的限制", active: "草稿中已解除所有等级限制。保存后生效。", help: "所选分支中最近的显式规则优先。全局解锁等级和分支外的上级规则仍然生效。" },
   brandSub: "服务器控制台",
   loading: "正在加载…",
   none: "无",
@@ -25,7 +26,7 @@ export default {
     events: "事件",
     trends: "趋势",
     levels: "等级",
-    presets: "预设",
+    presets: "经济模式",
     selling: "出售",
     settings: "设置",
     state: "市场状态",
@@ -37,7 +38,7 @@ export default {
     selling: "显示跳蚤市场价格提示，支持从仓库快速上架。",
     settings: "设置控制台语言和主题，维护服务器。",
     state: "实时价格数据仅供查看，每个物品模板占一行。",
-    presets: "预览现成的配置方案。应用预设会覆盖其涉及的配置。",
+    presets: "选择一种经济模式。切换后将替换原来的模式。",
   },
 
   act: {
@@ -301,30 +302,13 @@ export default {
   },
 
   presets: {
-    intro: "预设会用一组预先设定的值替换整份配置。请先预览，应用后会覆盖所有相关配置的当前值。",
-    preview: "预览",
-    hidePreview: "收起预览",
     loadingPreview: "正在加载预览…",
     previewFailed: "无法加载预览",
-    apply: "应用",
     applying: "正在应用…",
-    requires: "前置要求",
-    touches: "涉及的配置",
-    partialNote: "仅更改以下配置键，其余键保留当前值。",
     resetNote: "应用时还会清除价格缓存和经济状态，并重新获取实时价格，可能需要一些时间。",
-    unavailable: "不可用",
     empty: "暂无可用预设。",
-    absent: "此服务器不支持预设",
-    absentHint: "此版本的服务器尚不支持预设，其他功能均可正常使用。更新模组即可使用预设。",
-    loadFailed: "无法加载预设",
-    confirm: "要应用预设“{name}”吗？\n\n以下配置的当前值将被覆盖：{configs}。\n你在这些配置中的现有设置将被替换。",
-    confirmPartial: "在 {configs} 中，仅更改预设指定的键，其余设置保持不变。",
     confirmReset: "同时会清除实时价格缓存和经济状态，并保留经济状态的备份。",
-    applied: "预设已应用到 {configs}。",
-    appliedRestart: "预设已应用。请重启服务器以使所有更改生效。",
     applyFailed: "无法应用预设",
-    appliedTo: "已应用到",
-    openConfig: "打开 {name}",
   },
 
   links: {

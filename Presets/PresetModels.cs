@@ -58,7 +58,7 @@ public sealed record PresetSummary(
     string[] Partial,
     bool ResetsData);
 
-public sealed record PresetListResponse(IReadOnlyList<PresetSummary> Presets);
+public sealed record PresetListResponse(IReadOnlyList<PresetSummary> Presets, string? ActiveId);
 
 public sealed record PresetDetailResponse(string Id, IReadOnlyDictionary<string, JsonElement> Configs, string[] Partial, bool ResetsData);
 

@@ -31,6 +31,7 @@ import zh from "./zh.js";
 const I18N = {
   zh,
   en: {
+    levelsUi: { override: "Override child levels", unlock: "Remove all level restrictions", restore: "Restore saved restrictions", active: "Save to open the flea from level 1. The rules below are kept but temporarily ignored.", help: "Replace native levels in the selected branch. Item rules take priority over the nearest category rule. The global unlock level and ancestors outside the branch still apply." },
     brandSub: "Server console",
     loading: "Loading…",
     none: "none",
@@ -57,7 +58,7 @@ const I18N = {
       events: "Events",
       trends: "Trends",
       levels: "Levels",
-      presets: "Presets",
+      presets: "Economy type",
       selling: "Selling",
       settings: "Settings",
       state: "Market state",
@@ -69,7 +70,7 @@ const I18N = {
       selling: "Flea price tooltips and quick listing from the stash.",
       settings: "Language, theme and server maintenance for this dashboard.",
       state: "Readonly live price state, one row per item template.",
-      presets: "Ready-made config sets. Preview one, then apply it to overwrite the configs it covers.",
+      presets: "Choose one market model. Switching replaces the previous model.",
     },
 
     act: {
@@ -333,30 +334,13 @@ const I18N = {
     },
 
     presets: {
-      intro: "A preset replaces whole configs with a ready-made set of values. Preview it first: applying overwrites the current values of every config it touches.",
-      preview: "Preview",
-      hidePreview: "Hide preview",
       loadingPreview: "Loading preview…",
       previewFailed: "Could not load the preview",
-      apply: "Apply",
       applying: "Applying…",
-      requires: "Requires",
-      touches: "Touches",
-      partialNote: "Only these keys are changed; all other keys of this config keep their current values.",
       resetNote: "Applying also clears the price cache and economy state and refetches live prices (can take a while).",
-      unavailable: "Unavailable",
-      empty: "No presets are available.",
-      absent: "Presets are not available on this server",
-      absentHint: "This server build does not offer presets yet. Everything else works as usual; update the mod to get them.",
-      loadFailed: "Could not load presets",
-      confirm: "Apply preset “{name}”?\n\nThis OVERWRITES the current values of these configs: {configs}.\nYour existing settings in them will be replaced.",
-      confirmPartial: "In {configs}, only the keys the preset sets are changed; everything else is kept.",
+      empty: "No economy types are available.",
       confirmReset: "It also clears the live price cache and the economy state (a backup of the state is kept).",
-      applied: "Preset applied: {configs}.",
-      appliedRestart: "Preset applied. Restart the server for the full effect.",
-      applyFailed: "Could not apply the preset",
-      appliedTo: "Applied to",
-      openConfig: "Open {name}",
+      applyFailed: "Could not switch economy",
     },
 
     links: {
@@ -405,14 +389,14 @@ const I18N = {
         enablePoolManager: "Applies pool.json, which decides what may appear on the flea. Off leaves SPT's default item pool untouched.",
         enablePricing: "Applies your prices from pricing.json (multipliers, fixed prices) at server start. Price setup runs when this or Economy is on, so with Economy on this adds nothing; alone it gives static prices with no simulation.",
         enableEconomy: "Runs the market simulation: buys push prices up, sales push them down, and wipe age, events and trends shift them over time. Off means prices never move after startup, and economy, events and trends have no effect.",
-        liveFlea: "On: base prices come from the online provider in Price source. Off: local handbook prices only, the network is never touched. If the download fails, the mod falls back to the disk cache, then to local prices. Items missing from the live feed also use local prices; the startup log says how many.",
-        priceSource: "Where prices come from. tarkovdev (24h average from json.tarkov.dev, the default) or tarkovmarket (experimental, needs an API key) when Live flea is on. spt = SPT simulation: the mod does not touch flea prices at all (no download, no economy price changes, no offer spread patch) and SPT 5's own dynamic flea pricing runs as shipped; Live flea is ignored. Switching to or from spt needs a server restart.",
+        liveFlea: "Turn off to use local prices. If the download fails, cached prices are used first, then local prices.",
+        priceSource: "SPT manages its own prices. To download prices, select tarkov.dev or Tarkov Market and enable online pricing below.",
         tarkovMarketApiKey: "API key for tarkov-market. Only used when Live flea is on and Price source is tarkovmarket; with an empty key the mod uses tarkovdev instead. Never logged.",
         priceFetchTimeoutSeconds: "How long to wait per attempt for the live price download (about 17 MB). Default 180, allowed 10-1800. Raise it on a slow connection. Only matters when Live flea is on.",
         pvePrices: "Use tarkov.dev PvE prices instead of regular ones. Only matters when Live flea is on with tarkovdev as the source.",
         preserveBasePrices: "Stops SPT from rebuilding flea prices from the handbook over the ones this mod sets. Best left on. Applied at server start.",
         disableTraderPriceFloor: "Lets offers sit below what traders pay; normally SPT raises such prices up to the trader price. Turn on if you want cheap items to be really cheap. Applied at server start.",
-        offerSpread: "How offer prices vary around the reference price. live (default): each item uses its own 24h low/high from tarkov.dev, so the spread matches that item's real market (items without that data use spt). spt: SPT's global random 0.8-1.2 band for every item. exact: every offer at exactly the reference price. Replaces the old exactOfferPrices (true = exact, false = spt). Applied at server start.",
+        offerSpread: "Live uses the 24-hour range on tarkov.dev. SPT varies prices from 80% to 120%. Exact lists every offer at the reference price.",
         playerOffersOnly: "Only real player listings: no generated (FakePlayer) offers and no trader assortment on the flea. The flea stays empty until players list something. Applied at server start.",
         showFleaPrice: "Reference price per item in inventory tooltips. Updates within 30 seconds with F12 → UltimateFlea Client → FleaPriceTooltip set to Server.",
         showFleaPriceTags: "Show a compact price per unit in the bottom-left corner of each item. Updates within 30 seconds when FleaPriceTags is set to Server in F12.",
@@ -478,6 +462,7 @@ const I18N = {
   },
 
   ru: {
+    levelsUi: { override: "Переопределить уровни подкатегорий и предметов", unlock: "Снять все ограничения по уровню", restore: "Вернуть сохранённые ограничения", active: "После сохранения барахолка доступна с 1-го уровня. Правила ниже временно не действуют и останутся в настройках.", help: "Уровень категории заменяет стандартные ограничения внутри неё. Правило предмета важнее правила подкатегории, а правило подкатегории важнее родительского. Общий порог барахолки и ограничения вышестоящих категорий сохраняются." },
     brandSub: "Консоль сервера",
     loading: "Загрузка…",
     none: "нет",
@@ -504,7 +489,7 @@ const I18N = {
       events: "События",
       trends: "Тренды",
       levels: "Уровни",
-      presets: "Пресеты",
+      presets: "Тип экономики",
       selling: "Продажа",
       settings: "Настройки",
       state: "Состояние рынка",
@@ -516,7 +501,7 @@ const I18N = {
       selling: "Цена при наведении и быстрая продажа из схрона.",
       settings: "Язык, тема и обслуживание сервера для этой панели.",
       state: "Живое состояние цен только для чтения, по строке на каждый шаблон предмета.",
-      presets: "Готовые наборы конфигов. Посмотрите превью и примените: конфиги, которых он касается, будут перезаписаны.",
+      presets: "Выберите один вариант. При смене экономики настройки предыдущего типа заменяются.",
     },
 
     act: {
@@ -780,30 +765,13 @@ const I18N = {
     },
 
     presets: {
-      intro: "Пресет целиком заменяет конфиги готовым набором значений. Сначала посмотрите превью: применение перезаписывает текущие значения всех конфигов, которых он касается.",
-      preview: "Превью",
-      hidePreview: "Скрыть превью",
       loadingPreview: "Загрузка превью…",
       previewFailed: "Не удалось загрузить превью",
-      apply: "Применить",
       applying: "Применение…",
-      requires: "Нужно",
-      touches: "Затрагивает",
-      partialNote: "Меняются только эти ключи; остальные ключи этого конфига сохраняют текущие значения.",
       resetNote: "Применение также очищает кэш цен и состояние экономики и заново загружает живые цены (может занять время).",
-      unavailable: "Недоступен",
-      empty: "Пресетов нет.",
-      absent: "На этом сервере пресеты недоступны",
-      absentHint: "В этой сборке сервера пресетов ещё нет. Всё остальное работает как обычно; обновите мод, чтобы они появились.",
-      loadFailed: "Не удалось загрузить пресеты",
-      confirm: "Применить пресет «{name}»?\n\nОн ПЕРЕЗАПИШЕТ текущие значения этих конфигов: {configs}.\nВаши нынешние настройки в них будут заменены.",
-      confirmPartial: "В {configs} меняются только те ключи, которые задаёт пресет; остальное сохраняется.",
+      empty: "Нет доступных типов экономики.",
       confirmReset: "Также очищается кэш live-цен и состояние экономики (резервная копия состояния сохраняется).",
-      applied: "Пресет применён: {configs}.",
-      appliedRestart: "Пресет применён. Для полного эффекта перезапустите сервер.",
-      applyFailed: "Не удалось применить пресет",
-      appliedTo: "Применено к",
-      openConfig: "Открыть: {name}",
+      applyFailed: "Не удалось сменить экономику",
     },
 
     links: {
@@ -852,14 +820,14 @@ const I18N = {
         enablePoolManager: "Применяет pool.json: какие предметы вообще допускаются на барахолку. Если выключено, остаётся стандартный пул SPT.",
         enablePricing: "Подставляет цены из pricing.json (множители, фиксированные цены) при старте сервера. Расчёт цен запускается, если включено это или «Экономика», так что при включённой экономике флаг ничего не добавляет; сам по себе даёт статичные цены без симуляции.",
         enableEconomy: "Запускает симуляцию рынка: покупки толкают цену вверх, продажи вниз, а возраст вайпа, события и тренды сдвигают её со временем. Если выключено, после старта цены стоят на месте, а economy, events и trends ни на что не влияют.",
-        liveFlea: "Если включено, базовые цены тянутся из интернета у провайдера из Price source. Если выключено, используются только локальные цены из хэндбука, в сеть мод не лезет вообще. Если загрузка не удалась, берётся кэш с диска, а потом локальные цены. Предметы, которых нет в живой выдаче, тоже берутся по локальным ценам; сколько их, пишется в логе при старте.",
-        priceSource: "Откуда брать цены. tarkovdev (средняя за 24 часа с json.tarkov.dev, по умолчанию) или tarkovmarket (экспериментально, нужен ключ API), когда включён Live flea. spt = симуляция SPT: мод вообще не трогает цены барахолки (без загрузки, без изменения цен экономикой, без патча разброса лотов), работает штатное динамическое ценообразование SPT 5; Live flea игнорируется. Переключение на spt и обратно требует перезапуска сервера.",
+        liveFlea: "При отключении используются локальные цены. Если загрузка не удалась, мод проверит кэш и затем локальную базу.",
+        priceSource: "SPT рассчитывает цены самостоятельно. Для онлайн-цен выберите tarkov.dev или Tarkov Market и включите загрузку ниже.",
         tarkovMarketApiKey: "Ключ API tarkov-market. Нужен, только если включён Live flea и выбран tarkovmarket; с пустым ключом мод возьмёт tarkovdev. В лог не пишется.",
         priceFetchTimeoutSeconds: "Сколько ждать одну попытку скачать живые цены (около 17 МБ). По умолчанию 180, допустимо 10-1800. На медленном интернете поднимите. Важно только при включённом Live flea.",
         pvePrices: "Брать с tarkov.dev цены PvE вместо обычных. Имеет смысл только при включённом Live flea и источнике tarkovdev.",
         preserveBasePrices: "Не даёт SPT перезаписать выставленные модом цены заново из хэндбука. Лучше оставить включённым. Применяется при старте сервера.",
         disableTraderPriceFloor: "Разрешает лотам стоить меньше, чем платит торговец; обычно SPT подтягивает такую цену до торговой. Включайте, если хотите, чтобы дешёвое реально было дешёвым. Применяется при старте сервера.",
-        offerSpread: "Как цены лотов отклоняются от справочной. live (по умолчанию): у каждого предмета свой коридор минимум/максимум за 24 часа с tarkov.dev, поэтому разброс соответствует реальному рынку этого предмета (у предметов без этих данных работает spt). spt: общий случайный коридор SPT 0.8-1.2 для всех. exact: все лоты ровно по справочной цене. Заменяет прежний exactOfferPrices (true = exact, false = spt). Применяется при старте сервера.",
+        offerSpread: "Онлайн-диапазон берётся с tarkov.dev за сутки. SPT даёт разброс от 80 до 120 %, точная цена исключает разброс.",
         playerOffersOnly: "Только лоты реальных игроков: без сгенерированных (FakePlayer) и без ассортимента торговцев. Пока игроки сами ничего не выставят, барахолка пустая. Применяется при старте сервера.",
         showFleaPrice: "Справочная цена за единицу в подсказке инвентаря. Обновляется в течение 30 секунд, если в F12 → UltimateFlea Client → FleaPriceTooltip выбран режим Server.",
         showFleaPriceTags: "Цена за единицу в левом нижнем углу ячейки. Обновляется в течение 30 секунд, если в F12 для FleaPriceTags выбран режим Server.",
@@ -938,13 +906,13 @@ function escapeHtml(s) {
 }
 
 /** Look up an i18n string by dotted path, falling back to English then the path. */
-function t(path) {
+function t(path, locale = lang) {
   const walk = (dict) => {
     let cur = dict;
     for (const p of path.split(".")) cur = cur == null ? cur : cur[p];
     return cur;
   };
-  const v = walk(I18N[lang]);
+  const v = walk(I18N[locale]);
   if (typeof v === "string") return v;
   const en = walk(I18N.en);
   return typeof en === "string" ? en : path;
@@ -1018,22 +986,82 @@ function humanKey(key) {
 
 /* ------------------------------------------------------------- 4. app state */
 
+// A page can expose several editors. Each editor still owns a single config draft.
 const SECTIONS = [
   { id: "home", kind: "overview", group: "overview", icon: "home" },
+  { id: "state", kind: "state", group: "overview", icon: "table" },
   { id: "presets", kind: "presets", group: "market", icon: "presets" },
-  { id: "mod", kind: "config", name: "mod", group: "market", icon: "sliders" },
-  { id: "pool", kind: "config", name: "pool", restart: true, group: "market", icon: "layers" },
-  { id: "pricing", kind: "config", name: "pricing", restart: true, group: "market", icon: "tag" },
-  { id: "economy", kind: "config", name: "economy", restart: true, group: "market", icon: "activity" },
-  { id: "events", kind: "config", name: "events", group: "market", icon: "calendar" },
-  { id: "trends", kind: "config", name: "trends", group: "market", icon: "wave" },
-  { id: "levels", kind: "config", name: "levels", group: "market", icon: "lock" },
-  { id: "selling", kind: "selling", group: "client", icon: "cart" },
+  { id: "source", kind: "config", name: "mod", restart: true, group: "market", icon: "tag", page: "prices" },
+  { id: "pricing", kind: "config", name: "pricing", restart: true, group: "market", page: "prices" },
+  { id: "economy", kind: "config", name: "economy", restart: true, group: "market", icon: "activity", page: "dynamics" },
+  { id: "events", kind: "config", name: "events", group: "market", page: "dynamics" },
+  { id: "trends", kind: "config", name: "trends", group: "market", page: "dynamics" },
+  { id: "pool", kind: "config", name: "pool", restart: true, group: "trade", icon: "layers" },
+  { id: "levels", kind: "config", name: "levels", group: "trade", icon: "lock" },
+  { id: "selling", kind: "config", name: "mod", group: "trade", icon: "cart" },
+  { id: "mod", kind: "config", name: "mod", restart: true, group: "system", icon: "sliders" },
   { id: "settings", kind: "settings", group: "system", icon: "gear" },
-  { id: "state", kind: "state", group: "system", icon: "table" },
 ];
 
-const GROUP_ORDER = ["overview", "market", "client", "system"];
+const UI_TEXT = {
+  search: ["Find a setting", "Поиск настроек", "搜索设置"],
+  query: ["Name, description or config key", "Название, описание или ключ конфига", "名称、说明或配置键"],
+  noMatch: ["No settings found", "Настройки не найдены", "未找到设置"],
+  trade: ["Trading", "Торговля", "交易"],
+  market: ["Economy", "Экономика", "经济"],
+  prices: ["Prices & offers", "Цены и лоты", "价格与报价"],
+  dynamics: ["Market dynamics", "Динамика рынка", "市场动态"],
+  source: ["Source & offers", "Источник и лоты", "来源与报价"],
+  pricing: ["Price rules", "Правила цен", "价格规则"],
+  economy: ["Simulation", "Симуляция", "模拟"],
+  pool: ["Item availability", "Доступность предметов", "物品供应"],
+  levels: ["Level requirements", "Уровни доступа", "等级要求"],
+  selling: ["Stash & selling", "Схрон и продажа", "仓库与出售"],
+  mod: ["Mod controls", "Управление модом", "模组控制"],
+  settings: ["Interface & tools", "Интерфейс и сервис", "界面与工具"],
+  enabled: ["Main switch", "Включение мода", "模组开关"],
+  modules: ["Market modules", "Модули рынка", "市场模块"],
+  debug: ["Diagnostics", "Диагностика", "诊断"],
+  feed: ["Base prices", "Базовые цены", "基础价格"],
+  offers: ["Listings", "Предложения на барахолке", "跳蚤市场报价"],
+  limits: ["Price limits", "Ограничения цен", "价格限制"],
+  multipliers: ["Price multipliers", "Множители цен", "价格倍率"],
+  fixed: ["Individual prices", "Отдельные цены", "单独定价"],
+  filters: ["Trading rules", "Правила торговли", "交易规则"],
+  allow: ["Allow on the flea", "Разрешить на барахолке", "允许交易"],
+  deny: ["Exclude from the flea", "Запретить на барахолке", "禁止交易"],
+  access: ["Flea access", "Открытие барахолки", "跳蚤市场准入"],
+  exceptions: ["Category and item rules", "Правила категорий и предметов", "类别和物品规则"],
+  inventory: ["Inventory prices", "Отображение цен", "物品价格显示"],
+  quick: ["Quick listing", "Быстрая продажа", "快速出售"],
+  pressure: ["Supply and demand", "Спрос и предложение", "供需"],
+  variation: ["Price fluctuations", "Колебания цен", "价格波动"],
+  cycle: ["Wipe progression", "Стадия вайпа", "删档周期"],
+  reset: ["Market data", "Данные рынка", "市场数据"],
+  raw: ["More settings", "Другие параметры", "其他设置"],
+};
+function ui(key) { return UI_TEXT[key][{en:0, ru:1, zh:2}[lang]]; }
+
+const MODE_TEXT = {
+  current: ["Current", "Сейчас", "当前"],
+  custom: ["Custom settings", "Свои настройки", "自定义设置"],
+  source: ["Price source", "Источник цен", "价格来源"],
+  local: ["Local prices", "Локальные цены", "本地价格"],
+  price: ["Base multiplier", "Базовый множитель", "基础倍率"],
+  bans: ["Excluded categories", "Исключено категорий", "排除类别"],
+  wipe: ["Early wipe", "Начало вайпа", "新档加价"],
+  manual: ["Enter ID", "Ввести ID", "输入 ID"],
+  defaults: ["Default", "По умолчанию", "默认"],
+  keep: ["Level rules, client preferences and API keys stay unchanged.", "Уровни, настройки клиента и ключи API сохранятся.", "保留等级限制、客户端设置和 API 密钥。"],
+  switch: ["Switch economy", "Сменить экономику", "切换经济模式"],
+  confirm: ["Switch to “{name}”? This replaces the item pool, pricing, simulation, events, trends and market options. Restart SPT afterwards.", "Перейти на «{name}»? Будут заменены пул предметов, цены, симуляция, события, тренды и параметры рынка. После смены перезапустите SPT.", "切换到“{name}”？这将替换物品池、定价、模拟、事件、趋势和市场设置。之后请重启 SPT。"],
+  reset: ["The current economy state will be backed up and rebuilt.", "Состояние экономики будет сохранено в резервной копии и рассчитано заново.", "当前经济状态将备份并重新计算。"],
+  applied: ["Economy changed. Restart SPT to finish.", "Экономика изменена. Для полного применения перезапустите SPT.", "经济模式已更改。请重启 SPT。"],
+  mods: ["Add items from installed mods", "Добавить предметы из установленных модов", "添加已安装模组的物品"],
+  preview: ["Review settings", "Посмотреть настройки", "查看设置"],
+  pick: ["Choose an economy", "Выберите тип экономики", "选择经济模式"],
+};
+function modeText(key) { return MODE_TEXT[key][{en:0,ru:1,zh:2}[lang]]; }
 
 /** Outbound project links in the sidebar footer. Plain anchors: nothing is loaded from these hosts. */
 const SIDE_LINKS = [
@@ -1115,11 +1143,11 @@ function isDirty() {
 
 function sectionList() {
   const extras = extraConfigs.map((name) => ({
-    id: `cfg-${name}`, kind: "config", name, group: "market", icon: "sliders", raw: true,
+    id: `cfg-${name}`, kind: "config", name, group: "system", icon: "sliders", raw: true,
   }));
   return [...SECTIONS, ...extras].map((s) => ({
     ...s,
-    label: s.raw ? humanKey(s.name) : t(`nav.${s.id}`),
+    label: s.raw ? humanKey(s.name) : UI_TEXT[s.id] ? ui(s.id) : t(`nav.${s.id}`),
   }));
 }
 
@@ -1828,7 +1856,7 @@ function sparkline(w, days, key, color) {
 const ENUMS = {
   "pool.mode": ["blacklist", "whitelist"],
   // tarkovdev / tarkovmarket are the live providers (used when liveFlea is on); spt hands pricing back to SPT 5.
-  "mod.priceSource": ["tarkovdev", "tarkovmarket", "spt"],
+  "mod.priceSource": ["local", "tarkovdev", "tarkovmarket", "spt"],
   // live = per-item 24h low/high band, spt = SPT's global 0.8-1.2, exact = every offer at the reference price.
   "mod.offerSpread": ["live", "spt", "exact"],
   // Price used by the stash quick-list button.
@@ -1874,6 +1902,7 @@ const ARRAY_TEMPLATES = {
 
 /** Config keys that have a proper translated label instead of a humanised key. */
 const LABEL_KEYS = {
+  "levels.overrideChildLevels": "levelsUi.override",
   "mod.showFleaPrice": "selling.tooltip",
   "mod.showFleaPriceTags": "selling.tags",
   "mod.quickListFromStash": "selling.label",
@@ -1881,6 +1910,39 @@ const LABEL_KEYS = {
 };
 
 // Keep the literal JSON keys beside localized labels in the editor.
+const RU_FIELDS = {
+  enabled: "Включено", enablePoolManager: "Управление пулом", enablePricing: "Свои цены",
+  enableEconomy: "Симуляция экономики", liveFlea: "Онлайн-цены", priceSource: "Источник цен",
+  tarkovMarketApiKey: "Ключ API Tarkov Market", priceFetchTimeoutSeconds: "Тайм-аут загрузки, с",
+  pvePrices: "Цены PvE", preserveBasePrices: "Сохранять базовые цены",
+  disableTraderPriceFloor: "Разрешить цены ниже выкупа", offerSpread: "Разброс цен лотов",
+  playerOffersOnly: "Только лоты игроков", showFleaPrice: "Цена в подсказке",
+  showFleaPriceTags: "Цена на предмете", quickListFromStash: "Быстрая продажа из схрона",
+  quickListPriceMode: "Цена быстрой продажи", debug: "Подробный журнал",
+  mode: "Режим", add: "Разрешённые предметы", remove: "Запрещённые предметы",
+  addCategories: "Разрешённые категории", removeCategories: "Запрещённые категории",
+  nestedCategories: "Включать подкатегории", useLiveBlacklist: "Онлайн-список запретов",
+  globalMultiplier: "Общий множитель цены", fixedPrices: "Фиксированные цены",
+  itemMultipliers: "Множители предметов", categoryMultipliers: "Множители категорий",
+  simIntervalMinutes: "Интервал симуляции, мин", demandPerBuy: "Спрос за покупку",
+  supplyPerSell: "Предложение за продажу", priceElasticity: "Эластичность цены",
+  decayPerTick: "Затухание за тик", settleSpeed: "Скорость возврата цены",
+  noise: "Случайные колебания", minPriceFactor: "Мин. множитель цены",
+  maxPriceFactor: "Макс. множитель цены", wipe: "Начало вайпа",
+  startLengthDays: "Длительность начала, дни", startMultiplier: "Начальный множитель",
+  forceWithLivePrices: "Применять с онлайн-ценами", events: "Рыночные события",
+  id: "Название", startDay: "День начала", endDay: "День окончания",
+  multiplier: "Множитель", categories: "Категории", items: "Предметы",
+  trends: "Ценовые тренды", category: "Категория", periodDays: "Период, дни",
+  amplitude: "Амплитуда", phase: "Фаза", minUserLevel: "Мин. уровень игрока",
+};
+const RU_OPTIONS = {
+  blacklist: "Чёрный список", whitelist: "Белый список",
+  live: "Диапазон онлайн-цен", exact: "Точная цена", spt: "SPT",
+  tarkovdev: "tarkov.dev", tarkovmarket: "Tarkov Market",
+  local: "Локальные цены", avg: "Средняя цена", min: "Минимальная цена", max: "Максимальная цена",
+};
+
 const ZH_FIELDS = {
   enabled: "启用", enablePoolManager: "启用物品池管理", enablePricing: "启用自定义定价",
   enableEconomy: "启用经济模拟", liveFlea: "使用在线价格", priceSource: "价格来源",
@@ -1900,6 +1962,7 @@ const ZH_FIELDS = {
 };
 
 const ZH_OPTIONS = {
+  local: "本地价格",
   blacklist: "黑名单", whitelist: "白名单", live: "在线价格区间", exact: "固定报价",
   avg: "平均价", min: "最低价", max: "最高价", spt: "SPT", tarkovdev: "tarkov.dev", tarkovmarket: "Tarkov Market",
 };
@@ -1907,9 +1970,10 @@ const ZH_OPTIONS = {
 /** Which key names identify an entry in a card list. */
 const ENTRY_TITLE_KEYS = ["id", "label", "name", "category", "tpl"];
 
-function fieldLabel(schemaPath, key) {
-  if (LABEL_KEYS[schemaPath]) return t(LABEL_KEYS[schemaPath]);
-  if (lang === "zh" && Object.hasOwn(ZH_FIELDS, key)) return ZH_FIELDS[key];
+function fieldLabel(schemaPath, key, locale = lang) {
+  if (LABEL_KEYS[schemaPath]) return t(LABEL_KEYS[schemaPath], locale);
+  if (locale === "ru" && Object.hasOwn(RU_FIELDS, key)) return RU_FIELDS[key];
+  if (locale === "zh" && Object.hasOwn(ZH_FIELDS, key)) return ZH_FIELDS[key];
   return humanKey(key);
 }
 
@@ -1918,16 +1982,17 @@ function fieldLabel(schemaPath, key) {
  * Nested paths are flattened with "_" because a group's own text and its children share a level:
  * economy.wipe -> help.economy.wipe, economy.wipe.enabled -> help.economy.wipe_enabled.
  */
-function helpText(schemaPath) {
+function helpText(schemaPath, locale = lang) {
+  if (schemaPath === "levels.overrideChildLevels") return t("levelsUi.help", locale);
   const [name, ...rest] = schemaPath.split(".");
   if (!rest.length) return "";
-  const key = `help.${name}.${rest.join("_").replace(/[]/g, "")}`;
-  const text = t(key);
+  const key = `help.${name}.${rest.join("_").replaceAll("[]", "")}`;
+  const text = t(key, locale);
   return text === key ? "" : text;
 }
 
 function helpHtml(schemaPath) {
-  if (cfg?.only && schemaPath.startsWith("mod.quickList")) return "";
+  if (cfg?.editor === "selling" && schemaPath.startsWith("mod.quickList")) return "";
   const text = helpText(schemaPath);
   return text ? `<p class="field-help">${escapeHtml(text)}</p>` : "";
 }
@@ -1986,7 +2051,7 @@ function renderValueControl(schemaPath, parts, key, value) {
     const list = options.includes(value) ? options : [String(value), ...options];
     return dropdownHtml({
       value: String(value), label: fieldLabel(schemaPath, key),
-      options: list.map((o) => ({ value: o, label: lang === "zh" && Object.hasOwn(ZH_OPTIONS, o) ? ZH_OPTIONS[o] : o })),
+      options: list.map((o) => ({ value: o, label: (lang === "zh" ? ZH_OPTIONS : lang === "ru" ? RU_OPTIONS : {})[o] ?? o })),
       attrs: `data-path="${pathAttr}" data-kind="str"`,
     });
   }
@@ -2013,13 +2078,14 @@ function renderStringList(schemaPath, parts, arr) {
   }).join("");
 
   return `<div class="rows" data-list="${pathAttr}">
-    ${rows || `<div class="row-empty">${escapeHtml(t("form.emptyList"))}</div>`}
+    ${rows || (idKind ? "" : `<div class="row-empty">${escapeHtml(t("form.emptyList"))}</div>`)}
+    ${idKind ? `<div class="id-add">${pickBtn(schemaPath, pathAttr, "list")}<details><summary>${modeText("manual")}</summary>` : ""}
     <div class="row-add">
       <input type="text" class="mono" data-new-for="${pathAttr}" placeholder="${escapeHtml(t("form.newId"))}"
              aria-label="${escapeHtml(t("form.newId"))}" />
-      ${pickBtn(schemaPath, pathAttr, "list")}
       <button type="button" class="btn" data-act="add-item" data-path="${pathAttr}">${icon("plus", 14)}${escapeHtml(t("act.add"))}</button>
     </div>
+    ${idKind ? "</details></div>" : ""}
   </div>`;
 }
 
@@ -2044,15 +2110,16 @@ function renderMap(schemaPath, parts, obj) {
   }).join("");
 
   return `<div class="rows" data-map-list="${pathAttr}">
-    ${rows || `<div class="row-empty">${escapeHtml(t("form.emptyMap"))}</div>`}
+    ${rows || (idKind ? "" : `<div class="row-empty">${escapeHtml(t("form.emptyMap"))}</div>`)}
+    ${idKind ? `<div class="id-add">${pickBtn(schemaPath, pathAttr, "map")}<details><summary>${modeText("manual")}</summary>` : ""}
     <div class="row-add">
       <input type="text" class="mono" data-new-key="${pathAttr}" placeholder="${escapeHtml(t("form.mapKey"))}"
              aria-label="${escapeHtml(t("form.mapKey"))}" />
-      ${pickBtn(schemaPath, pathAttr, "map")}
       <input type="number" step="0.01" data-new-val="${pathAttr}" placeholder="${escapeHtml(t("form.mapValue"))}"
              aria-label="${escapeHtml(t("form.mapValue"))}" />
       <button type="button" class="btn" data-act="add-map" data-path="${pathAttr}">${icon("plus", 14)}${escapeHtml(t("act.add"))}</button>
     </div>
+    ${idKind ? "</details></div>" : ""}
   </div>`;
 }
 
@@ -2089,12 +2156,14 @@ function renderObjectList(schemaPath, parts, arr) {
 
 /** One config key: either a simple field row, or a fieldset for composites. */
 function renderField(schemaPath, parts, key, value) {
-  const keyHint = `<span class="key" title="${escapeHtml(t("form.keyHint"))}">${escapeHtml(schemaPath.split(".").slice(1).join("."))}</span>`;
-  const head = `<div class="field-head"><span class="field-name">${escapeHtml(fieldLabel(schemaPath, key))}</span>${keyHint}</div>`;
+  const fieldPath = escapeHtml(schemaPath);
+  const keyHint = `<span class="key" title="${escapeHtml(t("form.keyHint"))}">${fieldPath}</span>`;
+  const label = escapeHtml(fieldLabel(schemaPath, key));
+  const head = `<div class="field-head"><span class="field-name">${label}</span>${keyHint}</div>`;
 
   // map-like object
   if (isPlainObject(value) && MAP_FIELDS.has(schemaPath)) {
-    return `<fieldset class="fset"><legend>${escapeHtml(fieldLabel(schemaPath, key))} ${keyHint}</legend>
+    return `<fieldset class="fset" data-field="${fieldPath}"><legend>${label} ${keyHint}</legend>
       <div class="fset-body">${helpHtml(schemaPath)}${renderMap(schemaPath, parts, value)}</div></fieldset>`;
   }
 
@@ -2102,7 +2171,7 @@ function renderField(schemaPath, parts, key, value) {
   if (isPlainObject(value)) {
     const inner = Object.keys(value).map((k) =>
       renderField(schemaChild(schemaPath, k), [...parts, k], k, value[k])).join("");
-    return `<fieldset class="fset"><legend>${escapeHtml(fieldLabel(schemaPath, key))} ${keyHint}</legend>
+    return `<fieldset class="fset" data-field="${fieldPath}"><legend>${label} ${keyHint}</legend>
       <div class="fset-body">${helpHtml(schemaPath)}${inner || `<div class="row-empty">${escapeHtml(t("form.emptyMap"))}</div>`}</div></fieldset>`;
   }
 
@@ -2112,24 +2181,98 @@ function renderField(schemaPath, parts, key, value) {
     const body = stringy
       ? renderStringList(schemaPath, parts, value)
       : renderObjectList(schemaPath, parts, value);
-    return `<fieldset class="fset"><legend>${escapeHtml(fieldLabel(schemaPath, key))} ${keyHint}
+    return `<fieldset class="fset" data-field="${fieldPath}"><legend>${label} ${keyHint}
         <span class="card-sub">${escapeHtml(String(value.length))}</span></legend>
       <div class="fset-body">${helpHtml(schemaPath)}${body}</div></fieldset>`;
   }
 
-  return `<div class="field">${head}<div class="field-ctl">${renderValueControl(schemaPath, parts, key, value)}</div>${helpHtml(schemaPath)}</div>`;
+  const help = helpHtml(schemaPath);
+  return `<div class="field" data-field="${fieldPath}">${head}<div class="field-ctl">${renderValueControl(schemaPath, parts, key, value)}</div>${help}</div>`;
+}
+
+// Group related fields without changing their paths or the shape of saved files.
+const EDITOR_GROUPS = {
+  mod: [
+    ["enabled", "enabled"],
+    ["modules", "enablePoolManager", "enablePricing", "enableEconomy"],
+    ["debug", "debug"],
+  ],
+  source: [
+    ["feed", "priceSource", "liveFlea", "pvePrices", "tarkovMarketApiKey", "priceFetchTimeoutSeconds"],
+    ["offers", "offerSpread", "playerOffersOnly"],
+    ["limits", "preserveBasePrices", "disableTraderPriceFloor"],
+  ],
+  selling: [
+    ["inventory", "showFleaPrice", "showFleaPriceTags"],
+    ["quick", "quickListFromStash", "quickListPriceMode"],
+  ],
+  pricing: [
+    ["multipliers", "globalMultiplier", "categoryMultipliers", "itemMultipliers"],
+    ["fixed", "fixedPrices"],
+  ],
+  economy: [
+    ["pressure", "simIntervalMinutes", "demandPerBuy", "supplyPerSell", "priceElasticity"],
+    ["variation", "minPriceFactor", "maxPriceFactor", "settleSpeed", "decayPerTick", "noise"],
+    ["cycle", "wipe"],
+  ],
+  pool: [
+    ["filters", "mode", "nestedCategories", "useLiveBlacklist"],
+    ["allow", "addCategories", "add"],
+    ["deny", "removeCategories", "remove"],
+  ],
+  levels: [
+    ["access", "enabled", "minUserLevel"],
+    ["exceptions", "overrideChildLevels", "categories", "items"],
+  ],
+  events: [["events", "enabled", "events"]],
+  trends: [["trends", "enabled", "trends"]],
+};
+
+function visibleOption(editor, key, draft) {
+  if (editor === "selling" && key === "quickListPriceMode") return draft.quickListFromStash;
+  if (editor !== "source") return true;
+  const online = draft.liveFlea && ["tarkovdev", "tarkovmarket"].includes(draft.priceSource);
+  if (key === "pvePrices") return online && draft.priceSource === "tarkovdev";
+  if (key === "tarkovMarketApiKey") return online && draft.priceSource === "tarkovmarket";
+  if (key === "priceFetchTimeoutSeconds") return online;
+  if (key === "liveFlea") return draft.priceSource !== "spt";
+  if (key === "offerSpread") return draft.priceSource !== "spt";
+  return true;
 }
 
 function renderForm() {
-  const { name, draft, only } = cfg;
+  const { name, draft, editor = name } = cfg;
   if (!isPlainObject(draft)) {
     return `<div class="card"><p class="note">${escapeHtml(t("form.jsonHint"))}</p></div>`;
   }
-  const keys = Object.keys(draft).filter((k) => !only || only.includes(k))
-    // The price preset only matters while quick list is on.
-    .filter((k) => !(name === "mod" && k === "quickListPriceMode" && !draft.quickListFromStash));
-  if (!keys.length) return `<div class="empty">${escapeHtml(t("form.emptyMap"))}</div>`;
-  return `<div class="form" data-form>${keys.map((k) => renderField(`${name}.${k}`, [k], k, draft[k])).join("")}</div>`;
+  const values = name === "levels" ? { overrideChildLevels: false, ...draft } : draft;
+  const groups = [...(EDITOR_GROUPS[editor] || [])];
+  const covered = new Set(groups.flatMap(([, ...fields]) => fields));
+  // All three mod.json editors use the complete draft. Only the main one shows unknown keys.
+  if (editor === "mod") {
+    for (const [, ...fields] of [...EDITOR_GROUPS.selling, ...EDITOR_GROUPS.source])
+      fields.forEach(key => covered.add(key));
+  }
+  if (name === "levels") covered.add("unlockAllLevels");
+  if (!EDITOR_GROUPS[editor] || editor === name) groups.push(["raw", ...Object.keys(values).filter(k => !covered.has(k))]);
+
+  const content = groups.map(([group, ...keys]) => {
+    const fields = keys.filter(k => Object.hasOwn(values, k)
+      && (cfg.revealField === `${name}.${k}` || visibleOption(editor, k, draft)));
+    if (!fields.length) return "";
+    let action = "";
+    if (group === "allow") action = `<button type="button" class="btn" data-act="import-mod-items">${modeText("mods")}</button>`;
+    if (group === "access") action = `<button type="button" class="btn" data-field="levels.unlockAllLevels" data-act="toggle-level-unlock" aria-pressed="${draft.unlockAllLevels === true}">
+      ${escapeHtml(t(draft.unlockAllLevels ? "levelsUi.restore" : "levelsUi.unlock"))}</button>`;
+    const title = UI_TEXT[group] ? ui(group) : t(`nav.${group}`);
+    const hint = group === "access" && draft.unlockAllLevels
+      ? `<p class="note tight">${escapeHtml(t("levelsUi.active"))}</p>` : "";
+    return `<section class="card option-group" data-group="${group}">
+      <div class="option-title"><h2>${escapeHtml(title)}</h2>${action}</div>${hint}
+      ${fields.map(k => renderField(`${name}.${k}`, [k], k, values[k])).join("")}
+    </section>`;
+  }).join("");
+  return `<div class="form" data-form>${content || `<div class="empty">${escapeHtml(t("form.emptyMap"))}</div>`}</div>`;
 }
 
 /* ---- JSON tab ---- */
@@ -2260,7 +2403,9 @@ function advisoryItems(s) {
   if (mod.disableTraderPriceFloor === false) add(skews, "mod.disableTraderPriceFloor", t("off"), "floor");
 
   const pve = mod.pvePrices === true;
-  add(notes, "mod.pvePrices", pve ? t("on") : t("off"), "pve", { dump: t(pve ? "adv.pveOn" : "adv.pveOff") });
+  if (source === "tarkovdev") {
+    add(notes, "mod.pvePrices", pve ? t("on") : t("off"), "pve", { dump: t(pve ? "adv.pveOn" : "adv.pveOff") });
+  }
   add(notes, "mod.liveFlea", t("on"), "restart");
   add(notes, "mod.liveFlea", t("on"), "missing");
   return { blocks, skews, notes };
@@ -2271,18 +2416,62 @@ function advisoryHtml() {
   if (!r) return "";
   const group = (list, key, cls) => list.length ? `<div class="adv-group">
       <div class="adv-head"><span class="pill ${cls}">${escapeHtml(t(`adv.${key}`))}</span><span class="card-sub">${list.length}</span></div>
-      ${list.map((i) => `<div class="adv-line"><span class="key">${escapeHtml(i.name)}</span><span class="adv-val">${escapeHtml(i.value)}</span><span class="adv-text">${escapeHtml(i.text)}</span></div>`).join("")}
+      ${list.map((i) => `<button type="button" class="adv-line" data-adv-field="${escapeHtml(i.name)}">
+        <span class="key">${escapeHtml(i.name)}</span><span class="adv-val">${escapeHtml(i.value)}</span>
+        <span class="adv-text">${escapeHtml(i.text)}</span>${icon("chevron", 14)}
+      </button>`).join("")}
     </div>` : "";
-  return `<div class="card adv" role="note" aria-label="${escapeHtml(t("adv.title"))}">
-    <div class="adv-title">${icon("activity", 14)}<span>${escapeHtml(t("adv.title"))}</span></div>
+  const open = cfg?.advisoryOpen ?? (r.blocks.length > 0);
+  return `<details class="card adv" ${open ? "open" : ""}>
+    <summary>${escapeHtml(t("adv.title"))} (${r.blocks.length + r.skews.length + r.notes.length})</summary>
     <p class="note tight">${escapeHtml(t("adv.lead"))}</p>
     ${group(r.blocks, "blocks", "warn")}${group(r.skews, "skews", "warn")}${group(r.notes, "notes", "")}
-  </div>`;
+  </details>`;
+}
+
+function focusConfigField(path) {
+  const find = key => root?.querySelector(`[data-field="${CSS.escape(key)}"]`);
+  let field = find(path);
+  if (!field && path.includes("[].")) field = find(path.split("[].")[0]);
+  if (!field && cfg.tab === "form") {
+    cfg.revealField = path;
+    rerenderCfgBody();
+    field = find(path);
+  }
+  if (!field) return;
+  const control = field.matches("button") ? field : field.querySelector("button, input:not([type=hidden])");
+  control?.focus({ preventScroll: true });
+  const header = root.querySelector(".top").offsetHeight;
+  const top = field.getBoundingClientRect().top - header - 16;
+  window.scrollBy({ top, behavior: "instant" });
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    field.animate([{ backgroundColor: "var(--accent-soft)" }, { backgroundColor: "transparent" }], 1600);
+  }
+}
+
+function openConfigField(path) {
+  const [name, key] = path.split(".");
+  const editor = name === "mod" ? ["source", "selling", "mod"].find(id =>
+    EDITOR_GROUPS[id].some(([, ...fields]) => fields.includes(key))) : name;
+  if (cfg?.name === name && cfg.tab === "json") {
+    root.querySelector('[data-cfg-tab="form"]').click();
+    if (cfg.tab !== "form") return;
+  }
+  if (editor === sectionId) {
+    if (cfg) focusConfigField(path);
+    return;
+  }
+  navigate(editor, path);
 }
 
 function syncAdvisory() {
   const host = root?.querySelector("[data-advisory]");
-  if (host) host.innerHTML = advisoryHtml();
+  if (!host) return;
+  const next = advisoryHtml();
+  if (host.dataset.rendered !== next) {
+    host.innerHTML = next;
+    host.dataset.rendered = next;
+  }
 }
 
 /** Fetch the sibling configs (and active-event count) the advisory needs, then repaint. */
@@ -2402,18 +2591,44 @@ function bindCfgSection(bodyEl, section) {
 
   bodyEl.addEventListener("change", (e) => {
     const el = e.target;
-    if (el instanceof HTMLElement && el.hasAttribute("data-path") && el.dataset.kind === "bool") {
-      commitField(el);
-      if (cfg.name === "mod" && el.getAttribute("data-path") === "quickListFromStash") rerenderCfgBody();
+    if (!(el instanceof HTMLElement) || !el.hasAttribute("data-path")) return;
+    if (el.dataset.kind === "bool") commitField(el);
+    const path = el.getAttribute("data-path");
+    if (cfg.name === "mod" && ["priceSource", "liveFlea", "quickListFromStash"].includes(path)) {
+      cfg.revealField = "";
+      rerenderCfgBody();
+      const control = bodyEl.querySelector(`[data-path="${path}"]`);
+      (control?.closest(".dd")?.querySelector(".dd-btn") || control)?.focus({ preventScroll: true });
     }
   });
 
   // structural buttons
-  bodyEl.addEventListener("click", (e) => {
+  bodyEl.addEventListener("click", async (e) => {
     const btn = e.target instanceof Element ? e.target.closest("[data-act]") : null;
     if (!btn || !bodyEl.contains(btn)) return;
     const act = btn.getAttribute("data-act");
     const parts = (btn.getAttribute("data-path") || "").split("/").filter(Boolean);
+
+    if (act === "import-mod-items" && cfg.name === "pool") {
+      const editor = cfg;
+      if (isDirty() && !confirm(t("discard"))) return;
+      const before = JSON.stringify(editor.draft);
+      btn.disabled = true;
+      try {
+        const data = await getJson(`${API}/presets/modded_items_flea`);
+        if (cfg !== editor || cfg.tab !== "form" || JSON.stringify(editor.draft) !== before || !isPlainObject(data.configs?.pool)) return;
+        cfg.draft = deepClone(data.configs.pool);
+        rerenderCfgBody(); syncDirty();
+      } catch (err) { toast(failText(err, t("presets.previewFailed")), "err"); }
+      finally { btn.disabled = false; }
+      return;
+    }
+
+    if (act === "toggle-level-unlock" && cfg.name === "levels") {
+      cfg.draft.unlockAllLevels = cfg.draft.unlockAllLevels !== true;
+      if (cfg.draft.unlockAllLevels) cfg.draft.enabled = true;
+      rerenderCfgBody(); syncDirty(); return;
+    }
 
     if (act === "pick") { void openPicker(btn); return; }
 
@@ -2564,14 +2779,17 @@ async function doSaveCfg(section) {
     payload = cfg.draft;
   }
 
-  const ok = await saveConfig(cfg.name, payload);
-  if (!ok) return;
+  const editor = cfg;
+  payload = deepClone(payload);
+  const ok = await saveConfig(editor.name, payload);
+  if (!ok || cfg !== editor) return;
   cfg.original = deepClone(payload);
-  cfg.draft = deepClone(payload);
-  cfg.jsonText = JSON.stringify(cfg.draft, null, 2);
-  cfg.baseline = cfg.tab === "json" ? cfg.jsonText : JSON.stringify(cfg.draft, null, 2);
-  cfg.dirty = false;
-  syncSaveBar();
+  cfg.baseline = JSON.stringify(payload, null, 2);
+  if (cfg.tab === "json" && JSON.stringify(validateJson(cfg.jsonText).value) === JSON.stringify(payload)) {
+    cfg.jsonText = cfg.baseline;
+    cfg.draft = deepClone(payload);
+  }
+  syncDirty();
   if (section?.name === "mod") void refreshBrand();
 }
 
@@ -3067,27 +3285,20 @@ function renderSettings() {
       <div class="card-head"><h2 class="card-title">${escapeHtml(t("settings.maintenance"))}</h2></div>
       <button type="button" class="btn" data-act="reload-disk">${icon("reload", 15)}${escapeHtml(t("act.reloadDisk"))}</button>
       <p class="note">${escapeHtml(t("settings.maintenanceHint"))}</p>
+      <details class="reset-area"><summary>${ui("reset")}</summary>
+        <button type="button" class="btn danger" data-act="reset" aria-haspopup="dialog">${escapeHtml(t("reset.open"))}</button>
+      </details>
     </section>
   </div>`;
 }
 
 /* ---- presets ------------------------------------------------------------ */
 
-/** Preset list + per-card UI state. Rebuilt on every section load. */
 const presetUi = {
-  status: "idle",           // idle | ok | absent (older server build) | error
-  error: "",
-  list: [],
-  previewId: "",            // id shown in the preview overlay, "" when closed
-  previews: new Map(),      // id -> "loading" | { configs } | { error }
-  applying: "",             // id being applied, "" when idle
-  applied: new Map(),       // id -> config names written by the last apply
+  list: [], active: "", selected: "", detail: null, error: "", applying: false, sequence: 0, notice: "",
 };
-
-/** The body element survives loadSection(), so bind its listener only once. */
 const presetBound = new WeakSet();
 
-/** Server strings are { en, ru } objects; tolerate a bare string too. */
 /** Messages from the server are either a plain string (older builds) or { en, ru }. */
 function localized(v) {
   if (typeof v === "string") return v;
@@ -3102,212 +3313,128 @@ function configLabel(name) {
   return label === key ? humanKey(name) : label;
 }
 
-function sectionIdForConfig(name) {
-  const found = sectionList().find((s) => s.kind === "config" && s.name === name);
-  return found ? found.id : null;
-}
-
 async function loadPresets() {
-  presetUi.previewId = "";
-  presetUi.previews.clear();
-  presetUi.applied.clear();
-  try {
-    const data = await getJson(`${API}/presets`);
-    presetUi.list = Array.isArray(data?.presets) ? data.presets.filter((p) => p && typeof p.id === "string") : [];
-    presetUi.status = "ok";
-  } catch (e) {
-    presetUi.list = [];
-    // A 404 just means an older server build without the endpoints: not an error.
-    presetUi.status = e?.status === 404 ? "absent" : "error";
-    presetUi.error = failText(e, t("presets.loadFailed"));
-  }
+  const seq = ++presetUi.sequence;
+  const data = await getJson(`${API}/presets`);
+  if (seq !== presetUi.sequence) return;
+  presetUi.list = (data.presets || []).filter(p => p.id !== "modded_items_flea");
+  presetUi.active = data.activeId || "";
+  presetUi.selected = presetUi.active || presetUi.list[0]?.id || "";
+  presetUi.notice = "";
+  if (presetUi.selected) await selectMode(presetUi.selected);
 }
 
-function renderPresetPreview(id) {
-  const entry = presetUi.previews.get(id);
-  if (entry === "loading" || !entry) return `<p class="note tight">${escapeHtml(t("presets.loadingPreview"))}</p>`;
-  if (entry.error) return `<div class="err-box">${escapeHtml(entry.error)}</div>`;
-
-  const partial = Array.isArray(entry.partial) ? entry.partial : [];
-  const blocks = Object.entries(entry.configs).map(([name, value]) => `
-    <div class="preset-cfg">
-      <span class="pill">${escapeHtml(configLabel(name))}</span>
-      ${partial.includes(name) ? `<p class="note tight">${escapeHtml(t("presets.partialNote"))}</p>` : ""}
-      <div class="code-wrap"><textarea class="code compact" readonly spellcheck="false"
-        aria-label="${escapeHtml(configLabel(name))} JSON">${escapeHtml(JSON.stringify(value, null, 2))}</textarea></div>
-    </div>`).join("");
-  const resetNote = entry.resetsData ? `<p class="note tight">${escapeHtml(t("presets.resetNote"))}</p>` : "";
-  return `<div class="preset-preview">${resetNote}${blocks || `<p class="note tight">${escapeHtml(t("form.emptyMap"))}</p>`}</div>`;
-}
-
-/** Overlay shell, kept generic (.overlay) so other dialogs can reuse it. */
-function renderPresetOverlay() {
-  const p = presetUi.list.find((x) => x.id === presetUi.previewId);
-  if (!p) return "";
-  return `<div class="overlay" data-preset-act="close-preview" data-backdrop="1">
-    <div class="overlay-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(localized(p.name) || p.id)}">
-      <div class="overlay-head">
-        <h2 class="card-title">${escapeHtml(localized(p.name) || p.id)}</h2>
-        <button type="button" class="btn icon ghost" data-preset-act="close-preview" data-close
-                aria-label="${escapeHtml(t("act.dismiss"))}" title="${escapeHtml(t("act.dismiss"))}">${icon("close", 14)}</button>
-      </div>
-      <div class="overlay-body">${renderPresetPreview(p.id)}</div>
-    </div>
-  </div>`;
-}
-
-function renderPresetCard(p) {
-  const id = escapeHtml(p.id);
-  const available = p.available !== false;
-  const name = localized(p.name) || p.id;
-  const desc = localized(p.description);
-  const targets = Array.isArray(p.targets) ? p.targets : [];
-  const requires = Array.isArray(p.requires) ? p.requires : [];
-  const applying = presetUi.applying === p.id;
-  const applied = presetUi.applied.get(p.id);
-
-  const touches = targets.length
-    ? `<div class="preset-meta"><span class="preset-meta-label">${escapeHtml(t("presets.touches"))}</span>${
-        targets.map((n) => `<span class="pill">${escapeHtml(configLabel(n))}</span>`).join("")}</div>`
-    : "";
-  const reason = available ? "" : `<div class="warn-box">${icon("lock", 14)}<span>${
-    escapeHtml(localized(p.unavailableReason) || t("presets.unavailable"))}</span></div>`;
-  const result = applied
-    ? `<div class="preset-meta"><span class="preset-meta-label">${escapeHtml(t("presets.appliedTo"))}</span>${
-        applied.map((n) => {
-          const sid = sectionIdForConfig(n);
-          const label = escapeHtml(configLabel(n));
-          return sid
-            ? `<button type="button" class="pill ok" data-preset-act="open-config" data-name="${escapeHtml(sid)}"
-                title="${escapeHtml(tp("presets.openConfig", { name: configLabel(n) }))}">${label}</button>`
-            : `<span class="pill ok">${label}</span>`;
-        }).join("")}</div>`
-    : "";
-
-  return `<article class="card preset${available ? "" : " is-unavailable"}" data-preset="${id}">
-    <div class="preset-head">
-      <h2 class="card-title">${escapeHtml(name)}</h2>
-      ${requires.length ? `<span class="pill${available ? "" : " warn"}">${escapeHtml(t("presets.requires"))}: ${escapeHtml(requires.join(", "))}</span>` : ""}
-    </div>
-    ${desc ? `<p class="preset-desc">${escapeHtml(desc)}</p>` : ""}
-    ${touches}
-    ${reason}
-    ${result}
-    <div class="preset-actions">
-      <button type="button" class="btn" data-preset-act="preview" data-id="${id}" aria-haspopup="dialog" ${available ? "" : "disabled"}>${escapeHtml(t("presets.preview"))}</button>
-      <button type="button" class="btn primary" data-preset-act="apply" data-id="${id}" ${available && !presetUi.applying ? "" : "disabled"}>${escapeHtml(applying ? t("presets.applying") : t("presets.apply"))}</button>
-    </div>
-  </article>`;
-}
-
-function renderPresets() {
-  if (presetUi.status === "absent") {
-    return `<div class="empty"><strong>${escapeHtml(t("presets.absent"))}</strong><span>${escapeHtml(t("presets.absentHint"))}</span></div>`;
-  }
-  if (presetUi.status === "error") {
-    return `<div class="err-box">${escapeHtml(presetUi.error)}</div>`;
-  }
-  if (!presetUi.list.length) return `<div class="empty">${escapeHtml(t("presets.empty"))}</div>`;
-  return `<div class="stack tight">
-    <p class="note tight">${escapeHtml(t("presets.intro"))}</p>
-    <div class="preset-list">${presetUi.list.map(renderPresetCard).join("")}</div>
-    ${renderPresetOverlay()}
-  </div>`;
-}
-
-/** Redraw in place; a no-op once the user has navigated to another section. */
 function repaintPresets() {
   if (currentSection().kind !== "presets") return;
   const body = root?.querySelector("[data-body]");
-  if (body) body.innerHTML = renderPresets();
+  if (!body) return;
+  const focused = body.querySelector('input[name="economy-mode"]:focus');
+  body.innerHTML = renderPresets();
+  if (focused) body.querySelector('input[name="economy-mode"]:checked')?.focus({ preventScroll: true });
 }
 
-function closePresetPreview() {
-  if (!presetUi.previewId) return;
-  presetUi.previewId = "";
-  repaintPresets();
-}
-
-async function openPresetPreview(id) {
-  if (presetUi.list.find((x) => x.id === id)?.available === false) return;
-  presetUi.previewId = id;
-  const cached = presetUi.previews.get(id);
-  if (!cached || cached.error) {
-    presetUi.previews.set(id, "loading");
-    repaintPresets();
-    try {
-      const data = await getJson(`${API}/presets/${encodeURIComponent(id)}`);
-      presetUi.previews.set(id, { configs: isPlainObject(data?.configs) ? data.configs : {}, partial: data?.partial, resetsData: !!data?.resetsData });
-    } catch (e) {
-      presetUi.previews.set(id, { error: failText(e, t("presets.previewFailed")) });
-    }
-  }
-  // The user may have closed or switched the overlay while the request was in flight.
-  if (presetUi.previewId !== id) return;
-  repaintPresets();
-  root?.querySelector("[data-close]")?.focus();
-}
-
-async function applyPreset(id) {
-  const p = presetUi.list.find((x) => x.id === id);
-  if (!p || p.available === false || presetUi.applying) return;
-
-  const partial = Array.isArray(p.partial) ? p.partial : [];
-  const targets = Array.isArray(p.targets) ? p.targets : [];
-  const configs = targets.filter((x) => !partial.includes(x)).map(configLabel).join(", ");
-  let msg = tp("presets.confirm", { name: localized(p.name) || p.id, configs });
-  if (partial.length) msg += "\n" + tp("presets.confirmPartial", { configs: partial.map(configLabel).join(", ") });
-  if (p.resetsData === true) msg += "\n" + t("presets.confirmReset");
-  if (!confirm(msg)) return;
-
-  presetUi.applying = id;
+async function selectMode(id) {
+  const seq = ++presetUi.sequence;
+  presetUi.selected = id;
+  presetUi.detail = null;
+  presetUi.error = "";
   repaintPresets();
   try {
-    const { ok, status, json } = await postJson(`${API}/presets/${encodeURIComponent(id)}/apply`, {});
-    if (!ok) {
-      console.error("preset apply failed", status, json);
-      toast(localized(json.error) || t("presets.applyFailed"), "err");
-      return;
-    }
-    const applied = Array.isArray(json.applied) ? json.applied : (p.targets || []);
-    presetUi.applied.set(id, applied);
-    const warning = localized(json.warning);
-    if (warning) toast(warning, "warn");
-    else if (json.restartRecommended) toast(t("presets.appliedRestart"), "warn");
-    else toast(tp("presets.applied", { configs: applied.map(configLabel).join(", ") }), "ok");
-    // Config editors always fetch fresh values when opened, so there is no stale draft to
-    // patch; the result row links straight to the configs that changed.
-    if (applied.includes("mod")) void refreshBrand();
+    const data = await getJson(`${API}/presets/${encodeURIComponent(id)}`);
+    if (seq !== presetUi.sequence) return;
+    if (!isPlainObject(data.configs)) throw new Error("Missing economy settings");
+    presetUi.detail = data.configs;
   } catch (e) {
-    toast(failText(e, t("presets.applyFailed")), "err");
+    if (seq === presetUi.sequence) presetUi.error = failText(e, t("presets.previewFailed"));
+  }
+  if (seq === presetUi.sequence) repaintPresets();
+}
+
+function modePreview(configs) {
+  const { mod = {}, pool = {}, pricing = {}, economy = {}, events = {}, trends = {} } = configs;
+  const source = { local: modeText("local"), spt: "SPT", tarkovdev: "tarkov.dev" }[mod.priceSource] || mod.priceSource;
+  const metrics = [
+    [modeText("source"), source || modeText("defaults")],
+    [modeText("price"), mod.priceSource === "spt" ? "—" : "×" + fmt(pricing.globalMultiplier ?? 1, 2)],
+    [modeText("bans"), mod.enablePoolManager === false ? "SPT" : fmtInt(pool.removeCategories?.length || 0)],
+    [modeText("wipe"), mod.enableEconomy && economy.wipe?.enabled ? "×" + fmt(economy.wipe.startMultiplier, 2) : t("off")],
+    [configLabel("events"), events.enabled ? fmtInt(events.events?.length || 0) : t("off")],
+    [configLabel("trends"), trends.enabled ? fmtInt(trends.trends?.length || 0) : t("off")],
+  ];
+  return `<dl class="mode-stats">${metrics.map(([k,v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(String(v))}</dd></div>`).join("")}</dl>
+    <details class="mode-json"><summary>${modeText("preview")} · JSON</summary>
+      ${Object.entries(configs).map(([name,value]) => `<details><summary>${escapeHtml(configLabel(name))}</summary>
+        <pre>${escapeHtml(JSON.stringify(value, null, 2))}</pre></details>`).join("")}
+    </details>`;
+}
+
+function renderPresets() {
+  const { list, active, selected, detail, error, applying, notice } = presetUi;
+  const p = list.find(x => x.id === selected);
+  if (!p) return `<div class="empty">${escapeHtml(t("presets.empty"))}</div>`;
+  const name = x => escapeHtml(localized(x.name) || x.id);
+  const current = list.find(x => x.id === active);
+  const changed = selected !== active;
+  return `<div class="mode-layout">
+    <section class="mode-options card">
+      <div class="mode-caption">${modeText("current")}<strong>${current ? name(current) : modeText("custom")}</strong></div>
+      <div role="radiogroup" aria-label="${modeText("pick")}">${list.map(x => `
+        <label class="mode-option"><input type="radio" name="economy-mode" value="${escapeHtml(x.id)}"
+          ${x.id === selected ? "checked" : ""} ${applying || x.available === false ? "disabled" : ""}>
+          <span>${name(x)}</span>${x.id === active ? `<i class="dot is-on" title="${modeText("current")}"></i>` : ""}</label>`).join("")}
+      </div>
+    </section>
+    <section class="card mode-detail" aria-live="polite">
+      <h2>${name(p)}</h2>
+      <p>${escapeHtml(localized(p.description))}</p>
+      ${error ? `<div class="err-box">${escapeHtml(error)}</div>` : detail ? modePreview(detail) : escapeHtml(t("presets.loadingPreview"))}
+      ${notice ? `<div class="warn-box">${escapeHtml(notice)}</div>` : ""}
+      ${changed ? `<div class="mode-footer">
+        <p>${modeText("keep")} ${p.resetsData ? escapeHtml(t("presets.resetNote")) : selected === "vanilla_flat" ? "" : modeText("reset")}</p>
+        <button class="btn primary" data-apply-mode ${applying || !detail || p.available === false ? "disabled" : ""}>
+          ${applying ? escapeHtml(t("presets.applying")) : modeText("switch")}</button></div>` : ""}
+    </section>
+  </div>`;
+}
+
+async function applyMode() {
+  const { selected, active, list, applying, detail } = presetUi;
+  const p = list.find(x => x.id === selected);
+  if (!p || p.available === false || !detail || applying || selected === active) return;
+  let msg = modeText("confirm").replace("{name}", localized(p.name));
+  if (p.resetsData) msg += "\n" + t("presets.confirmReset");
+  else if (selected !== "vanilla_flat") msg += "\n" + modeText("reset");
+  if (!confirm(msg)) return;
+  presetUi.applying = true;
+  presetUi.notice = "";
+  repaintPresets();
+  try {
+    const { ok, json } = await postJson(`${API}/presets/${encodeURIComponent(selected)}/apply`, {});
+    const message = ok ? modeText("applied") : localized(json.error) || t("presets.applyFailed");
+    presetUi.notice = [message, localized(json.warning), !ok && json.restartRecommended ? t("restartBadge") : ""].filter(Boolean).join(" ");
+    if (ok) presetUi.active = selected;
+    else if (json.applied?.length) presetUi.active = "";
+    toast(message, ok ? "ok" : "err");
+    if (ok) void refreshBrand();
+  } catch (e) {
+    presetUi.notice = failText(e, t("presets.applyFailed"));
   } finally {
-    presetUi.applying = "";
+    presetUi.applying = false;
     repaintPresets();
   }
 }
 
-let presetKeysBound = false;
-
 function bindPresets(bodyEl) {
-  if (!presetKeysBound) {
-    presetKeysBound = true;
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && presetUi.previewId) closePresetPreview();
-    });
-  }
   if (presetBound.has(bodyEl)) return;
   presetBound.add(bodyEl);
-  bodyEl.addEventListener("click", (e) => {
-    const btn = e.target instanceof Element ? e.target.closest("[data-preset-act]") : null;
-    if (!btn || btn.disabled) return;
-    const act = btn.getAttribute("data-preset-act");
-    const id = btn.getAttribute("data-id") || "";
-    // The backdrop carries the close action too, but a click inside the panel must not close it.
-    if (act === "close-preview" && btn.hasAttribute("data-backdrop") && e.target !== btn) return;
-    if (act === "preview") void openPresetPreview(id);
-    else if (act === "close-preview") closePresetPreview();
-    else if (act === "apply") void applyPreset(id);
-    else if (act === "open-config") navigate(btn.getAttribute("data-name"));
+  bodyEl.addEventListener("change", e => {
+    if (!e.target.matches('input[name="economy-mode"]') || presetUi.applying) return;
+    const id = e.target.value;
+    void selectMode(id);
+    bodyEl.querySelector('input[name="economy-mode"]:checked')?.focus({preventScroll:true});
+  });
+  bodyEl.addEventListener("click", e => {
+    if (e.target.closest("[data-apply-mode]")) void applyMode();
   });
 }
 
@@ -3512,16 +3639,19 @@ function bindDropdowns() {
 
 /* ---- item picker -------------------------------------------------------- */
 
-const PICK_MAX = 100;
+function pickerLimit() {
+  return picker?.kind === "handbook" ? catalog.handbookById.size : 100;
+}
+
 const PICK_DEBOUNCE_MS = 120;
 
 /** Item catalog from GET /items, fetched once on first open and kept for the page session. */
 const catalog = {
   status: "idle",           // idle | loading | ok | absent (older server build) | error
   error: "",
-  items: [],                // { id, en, ru, se, sr, cat, src (string), ic (real icon exists), hay }
   cats: [],                 // { id, name, nameRu, icon, hay }
   catById: new Map(),
+  handbookById: new Map(),
   itemById: new Map(),
   sources: new Map(),       // String(id) -> { id, guid, name, author }
   promise: null,
@@ -3545,7 +3675,7 @@ const PICKERS = {
   "pricing.itemMultipliers": "item",
   "pricing.categoryMultipliers": "category",
   "levels.items": "item",
-  "levels.categories": "category",
+  "levels.categories": "handbook",
   "events.events[].categories": "category",
   "events.events[].items": "item",
   "trends.trends[].categories": "category",
@@ -3572,13 +3702,18 @@ function pickSafeIcon(icon) {
   return typeof icon === "string" && icon.startsWith("/") && !icon.startsWith("//") && !icon.includes("\\") ? icon : null;
 }
 
+function catalogByKind(kind) {
+  if (kind === "handbook") return catalog.handbookById;
+  return kind === "category" ? catalog.catById : catalog.itemById;
+}
+
 function indexCatalog(data) {
   const sources = new Map();
   for (const s of Array.isArray(data?.sources) ? data.sources : []) {
     if (s) sources.set(String(s.id), s);
   }
 
-  const cats = (Array.isArray(data?.categories) ? data.categories : [])
+  const indexCategories = (rows) => (Array.isArray(rows) ? rows : [])
     .filter((c) => c && typeof c.id === "string")
     .map((c) => ({ ...c, icon: pickSafeIcon(c.icon), hay: pickNorm([c.id, c.name, c.nameRu, c.nameZh].join(" ")) }));
 
@@ -3599,9 +3734,10 @@ function indexCatalog(data) {
     });
 
   catalog.sources = sources;
+  const cats = indexCategories(data?.categories);
+  catalog.handbookById = new Map(indexCategories(data?.handbookCategories).map((c) => [c.id, c]));
   catalog.cats = cats;
   catalog.catById = new Map(cats.map((c) => [c.id, c]));
-  catalog.items = items;
   catalog.itemById = new Map(items.map((it) => [it.id, it]));
 }
 
@@ -3627,9 +3763,9 @@ function loadCatalog() {
 /** Readable name for an id, or "" when the catalog has no entry (or is not loaded). */
 function idLookupName(id, kind) {
   if (catalog.status !== "ok") return "";
-  const hit = kind === "category" ? catalog.catById.get(id) : catalog.itemById.get(id);
+  const hit = catalogByKind(kind).get(id);
   if (!hit) return "";
-  return kind === "category" ? pickCatName(hit) : pickName(hit);
+  return kind === "item" ? pickName(hit) : pickCatName(hit);
 }
 
 /**
@@ -3640,11 +3776,11 @@ function idLookupName(id, kind) {
 function idNameHtml(id, kind) {
   const v = String(id ?? "").trim();
   if (!v || catalog.status !== "ok") return "";
-  const hit = kind === "category" ? catalog.catById.get(v) : catalog.itemById.get(v);
+  const hit = catalogByKind(kind).get(v);
   if (!hit) {
     return `<span class="id-unknown" title="${escapeHtml(t("idname.unknownHint"))}">${escapeHtml(t("idname.unknown"))}</span>`;
   }
-  const name = kind === "category" ? pickCatName(hit) : pickName(hit);
+  const name = kind === "item" ? pickName(hit) : pickCatName(hit);
   const badge = kind === "item" && hit.src !== "0" ? pickSourceBadge(hit) : "";
   return `<span class="id-name-text">${escapeHtml(name)}</span>${badge}`;
 }
@@ -3818,7 +3954,7 @@ function runPickerSearch() {
   const words = pickNorm(picker.query).split(/\s+/).filter(Boolean);
   const isItem = picker.kind === "item";
   const out = [];
-  for (const it of isItem ? catalog.items : catalog.cats) {
+  for (const it of catalogByKind(picker.kind).values()) {
     if (isItem) {
       if (picker.src !== "all" && it.src !== picker.src) continue;
       if (picker.cat !== "all" && it.cat !== picker.cat) continue;
@@ -3835,12 +3971,12 @@ function runPickerSearch() {
   renderPickerFoot();
 }
 
-/** Only the first PICK_MAX matches are in the DOM; the footer says how many more there are. */
+/** Only the first matching rows up to the limit are in the DOM; the footer says how many more there are. */
 function renderPickerList(keepScroll = false) {
   const list = pickerHost?.querySelector("[data-picker-list]");
   if (!list || !picker) return;
   const top = list.scrollTop;
-  const shown = picker.matches.slice(0, PICK_MAX);
+  const shown = picker.matches.slice(0, pickerLimit());
   list.innerHTML = shown.length
     ? shown.map(pickRow).join("")
     : `<div class="empty">${escapeHtml(t("picker.noMatches"))}</div>`;
@@ -3852,7 +3988,7 @@ function renderPickerFoot() {
   const foot = pickerHost?.querySelector("[data-picker-foot]");
   if (!foot || !picker) return;
   const n = picker.matches.length;
-  const count = n > PICK_MAX ? tp("picker.capped", { shown: PICK_MAX, n }) : tp("picker.count", { n });
+  const count = n > pickerLimit() ? tp("picker.capped", { shown: pickerLimit(), n }) : tp("picker.count", { n });
   const multi = picker.mode === "list";
   foot.innerHTML = `<div class="picker-foot-text"><span>${escapeHtml(count)}</span><span class="picker-hint">${escapeHtml(t("picker.keys"))}</span>${
     picker.kind === "item" ? `<span class="picker-hint">${escapeHtml(t("picker.iconNote"))}</span>` : ""}</div>${
@@ -3862,7 +3998,7 @@ function renderPickerFoot() {
 
 function movePickerActive(delta) {
   const list = pickerHost?.querySelector("[data-picker-list]");
-  const n = Math.min(picker?.matches.length || 0, PICK_MAX);
+  const n = Math.min(picker?.matches.length || 0, pickerLimit());
   if (!list || !n) return;
   picker.active = (picker.active + delta + n) % n;
   list.querySelector(".pick-row.is-active")?.classList.remove("is-active");
@@ -3936,7 +4072,7 @@ async function openPicker(btn) {
 
   picker = {
     seq, parts, cfgName: cfg?.name,
-    kind: btn.getAttribute("data-kind") === "category" ? "category" : "item",
+    kind: PICKERS[btn.getAttribute("data-schema")] || "item",
     mode: btn.getAttribute("data-mode") || "list",
     schema: btn.getAttribute("data-schema") || "",
     query: "", src: "all", cat: "all",
@@ -4037,8 +4173,6 @@ function bindPicker(host) {
 function subtitle(section) {
   switch (section.kind) {
     case "overview": return t("sub.overview");
-    case "config": return section.restart ? t("sub.configRestart") : t("sub.config");
-    case "selling": return t("sub.selling");
     case "settings": return t("sub.settings");
     case "state": return t("sub.state");
     case "presets": return t("sub.presets");
@@ -4046,48 +4180,134 @@ function subtitle(section) {
   }
 }
 
+// Index the form schema, including conditional fields, without reading private config values.
+function settingIndex() {
+  const entries = [];
+  const normalize = text => pickNorm(text).replaceAll("[]", "");
+  for (const section of sectionList()) {
+    const groups = EDITOR_GROUPS[section.id];
+    if (!groups) continue;
+    const location = section.page ? `${ui(section.page)} / ${section.label}` : section.label;
+    function add(path, key) {
+      const unlock = path === "levels.unlockAllLevels";
+      const labels = [lang, "ru", "en"].map(locale => unlock
+        ? t("levelsUi.unlock", locale) : fieldLabel(path, key, locale));
+      const descriptions = [lang, "ru", "en"].map(locale => unlock
+        ? t("levelsUi.active", locale) : helpText(path, locale));
+      const names = normalize([path, key, humanKey(key), ...labels].join(" "));
+      const description = normalize(descriptions.join(" "));
+      entries.push({ path, location, label: labels[0], names, description, hint: descriptions[0] });
+    }
+    for (const [, ...keys] of groups) {
+      for (const key of keys) {
+        const path = `${section.name}.${key}`;
+        add(path, key);
+        if (ARRAY_TEMPLATES[path]) {
+          for (const child of Object.keys(ARRAY_TEMPLATES[path]())) add(`${path}[].${child}`, child);
+        }
+        if (path === "economy.wipe") {
+          for (const child of ["enabled", "startLengthDays", "startMultiplier", "forceWithLivePrices"])
+            add(`${path}.${child}`, child);
+        }
+      }
+    }
+    if (section.id === "levels") add("levels.unlockAllLevels", "unlockAllLevels");
+  }
+  return entries;
+}
+
+function openSettingSearch() {
+  const dialog = root.querySelector("[data-setting-search]");
+  const input = dialog.querySelector("input");
+  const results = dialog.querySelector("[data-search-results]");
+  const entries = settingIndex();
+  function update() {
+    const query = pickNorm(input.value.trim()).replaceAll("[]", "");
+    const words = query.split(/\s+/);
+    const matches = entries.filter(entry => words.every(word =>
+      entry.names.includes(word) || entry.description.includes(word)));
+    const rank = entry => {
+      if (!query) return 0;
+      if (pickNorm(entry.path) === query || pickNorm(entry.label) === query) return 0;
+      return words.every(word => entry.names.includes(word)) ? 1 : 2;
+    };
+    matches.sort((a, b) => rank(a) - rank(b));
+    results.innerHTML = matches.map(entry => `<button type="button" data-setting="${escapeHtml(entry.path)}">
+      <strong>${escapeHtml(entry.label)}</strong><span class="key">${escapeHtml(entry.path)}</span>
+      <span class="setting-location">${escapeHtml(entry.location)}</span>
+      ${entry.hint ? `<span class="setting-hint">${escapeHtml(entry.hint)}</span>` : ""}
+    </button>`).join("") || `<p class="note">${ui("noMatch")}</p>`;
+    results.scrollTop = 0;
+  }
+  input.oninput = update;
+  dialog.onclick = e => {
+    const match = e.target.closest("[data-setting]");
+    if (match) {
+      dialog.close();
+      openConfigField(match.dataset.setting);
+    } else if (e.target === dialog || e.target.closest("[data-close-search]")) dialog.close();
+  };
+  dialog.onkeydown = e => {
+    if (e.key === "Enter" && e.target === input) {
+      e.preventDefault();
+      results.querySelector("button")?.click();
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const current = e.target.closest("[data-setting]");
+    const next = e.key === "ArrowDown"
+      ? (current ? current.nextElementSibling : results.querySelector("button"))
+      : current?.previousElementSibling || input;
+    next?.focus();
+  };
+  input.value = "";
+  update();
+  dialog.showModal();
+  input.focus();
+}
+
 /** Header actions, built synchronously so they never jump while loading. */
 function actionsHtml(section) {
-  const spin = `<span class="spinner" data-busy hidden aria-hidden="true"></span>`;
-  const themeBtn = `<button type="button" class="btn icon ghost" data-act="theme"
-    aria-label="${escapeHtml(t("theme.toggle"))}" title="${escapeHtml(t("theme.toggle"))}">${icon(theme === "dark" ? "sun" : "moon", 16)}</button>`;
-
-  if (section.kind === "overview") {
-    return `${spin}
-      <label class="opt" title="${escapeHtml(t("act.autoRefreshHint"))}">
-        <input type="checkbox" class="switch" role="switch" data-act="auto" ${autoRefresh ? "checked" : ""}
-               aria-label="${escapeHtml(t("act.autoRefresh"))}" />
-        <span>${escapeHtml(t("act.autoRefresh"))}</span>
-      </label>
-      <button type="button" class="btn" data-act="reload-disk">${icon("reload", 15)}${escapeHtml(t("act.reloadDisk"))}</button>
-      <button type="button" class="btn danger" data-act="reset" aria-haspopup="dialog">${escapeHtml(t("reset.open"))}</button>
-      <button type="button" class="btn primary" data-act="refresh">${escapeHtml(t("act.refresh"))}</button>
-      ${themeBtn}`;
-  }
-  if (section.kind === "config" || section.kind === "selling" || section.kind === "presets") {
-    return `${spin}<button type="button" class="btn" data-act="refresh">${escapeHtml(t("act.reload"))}</button>${themeBtn}`;
-  }
-  if (section.kind === "state") {
-    return `${spin}
-      <button type="button" class="btn" data-act="copy-state">${escapeHtml(t("act.copyJson"))}</button>
-      <button type="button" class="btn primary" data-act="refresh">${escapeHtml(t("act.refresh"))}</button>
-      ${themeBtn}`;
-  }
-  return `${spin}${themeBtn}`;
+  const spin = `<span class="spinner" data-busy hidden aria-hidden="true"></span>
+    <button type="button" class="btn icon ghost" data-act="search-settings" aria-haspopup="dialog"
+      title="${ui("search")}" aria-label="${ui("search")}">${icon("search", 17)}</button>`;
+  if (section.kind === "settings") return spin;
+  const overview = section.kind === "overview";
+  const label = escapeHtml(t(overview || section.kind === "state" ? "act.refresh" : "act.reload"));
+  return spin + (overview ? `<label class="opt" title="${escapeHtml(t("act.autoRefreshHint"))}">
+    <input type="checkbox" class="switch" role="switch" data-act="auto" ${autoRefresh ? "checked" : ""} />
+    <span>${escapeHtml(t("act.autoRefresh"))}</span></label>` : "")
+    + (section.kind === "state" ? `<button class="btn" data-act="copy-state">${escapeHtml(t("act.copyJson"))}</button>` : "")
+    + `<button class="btn icon ghost" data-act="refresh" aria-label="${label}" title="${label}">${icon("reload", 16)}</button>`;
 }
 
 function navHtml(section) {
   const list = sectionList();
-  return GROUP_ORDER.map((group) => {
-    const items = list.filter((s) => s.group === group);
-    if (!items.length) return "";
-    return `<div class="nav-group" role="group" aria-label="${escapeHtml(t(`navGroup.${group}`))}">
-      <div class="nav-group-title">${escapeHtml(t(`navGroup.${group}`))}</div>
-      ${items.map((s) => `<button type="button" class="nav-btn" data-nav="${escapeHtml(s.id)}"
-        title="${escapeHtml(s.label)}" ${s.id === section.id ? 'aria-current="page"' : ""}>
-        ${icon(s.icon)}<span>${escapeHtml(s.label)}</span></button>`).join("")}
-    </div>`;
-  }).join("");
+  const desktop = [], mobile = [];
+  for (const group of ["overview", "market", "trade", "system"]) {
+    const heading = escapeHtml(UI_TEXT[group] ? ui(group) : t(`navGroup.${group}`));
+    const pages = list.filter(s => s.group === group && s.icon);
+    const buttons = [], options = [];
+    for (const s of pages) {
+      const label = escapeHtml(s.page ? ui(s.page) : s.label);
+      const active = s.page ? section.page === s.page : s.id === section.id;
+      const id = escapeHtml(active ? section.id : s.id);
+      buttons.push(`<button type="button" class="nav-btn" data-nav="${id}" title="${label}"
+        ${active ? 'aria-current="page"' : ""}>${icon(s.icon)}<span>${label}</span></button>`);
+      options.push(`<option value="${id}" ${active ? "selected" : ""}>${label}</option>`);
+    }
+    desktop.push(`<div class="nav-group" role="group" aria-label="${heading}">
+      <div class="nav-group-title">${heading}</div>${buttons.join("")}</div>`);
+    mobile.push(`<optgroup label="${heading}">${options.join("")}</optgroup>`);
+  }
+  return `<select class="mobile-nav" aria-label="${escapeHtml(t("brandSub"))}">${mobile.join("")}</select>${desktop.join("")}`;
+}
+
+function pageLinks(section) {
+  if (!section.page) return "";
+  return `<nav class="page-links" aria-label="${ui(section.page)}">${sectionList()
+    .filter(s => s.page === section.page).map(s => `<button type="button" data-nav="${s.id}"
+      ${s.id === section.id ? 'aria-current="page"' : ""}>${escapeHtml(s.label)}</button>`).join("")}</nav>`;
 }
 
 function render() {
@@ -4123,13 +4343,20 @@ function render() {
       <main class="main">
         <header class="top">
           <div class="top-text">
-            <h1>${escapeHtml(section.label)}</h1>
-            <p>${escapeHtml(subtitle(section))}</p>
+            <h1>${escapeHtml(section.page ? ui(section.page) : section.label)}</h1>
+            ${section.page ? pageLinks(section) : section.kind === "config" ? "" : `<p>${escapeHtml(subtitle(section))}</p>`}
           </div>
           <div class="actions">${actionsHtml(section)}</div>
         </header>
         <div class="body" data-body></div>
       </main>
+      <dialog class="setting-search" data-setting-search aria-label="${ui("search")}">
+        <div class="overlay-head">
+          <input type="search" autofocus placeholder="${ui("query")}" aria-label="${ui("search")}" />
+          <button type="button" class="btn icon ghost" data-close-search aria-label="${escapeHtml(t("act.dismiss"))}">${icon("close")}</button>
+        </div>
+        <div data-search-results></div>
+      </dialog>
       <div class="toasts" data-toasts aria-live="polite" aria-atomic="false"></div>
     </div>
   `;
@@ -4138,6 +4365,11 @@ function render() {
 }
 
 function bindShell() {
+  root.querySelector(".side nav")?.addEventListener("change", e => {
+    if (!e.target.matches(".mobile-nav")) return;
+    navigate(e.target.value);
+    e.target.value = sectionId;
+  });
   root.querySelectorAll("[data-nav]").forEach((btn) => {
     btn.addEventListener("click", () => navigate(btn.getAttribute("data-nav")));
   });
@@ -4147,10 +4379,10 @@ function bindShell() {
     const el = e.target instanceof Element ? e.target.closest("[data-act]") : null;
     if (!el) return;
     const act = el.getAttribute("data-act");
-    if (act === "refresh") void loadSection();
-    else if (act === "theme") setTheme(theme === "dark" ? "light" : "dark");
-    else if (act === "reload-disk") void reloadFromDisk();
-    else if (act === "reset") openResetDialog(el);
+    if (act === "refresh") {
+      if (!presetUi.applying && (!isDirty() || confirm(t("discard")))) void loadSection();
+    }
+    else if (act === "search-settings") openSettingSearch();
     else if (act === "copy-state") void copyStateJson();
   });
 
@@ -4162,14 +4394,15 @@ function bindShell() {
   });
 }
 
-function navigate(nextId) {
-  if (!nextId || nextId === sectionId) return;
-  if (isDirty() && !confirm(t("discard"))) return;
+function navigate(nextId, field = "") {
+  if (!nextId || nextId === sectionId || presetUi.applying) return;
+  const sharedDraft = field && cfg?.name === "mod" && field.startsWith("mod.") ? cfg : null;
+  if (!sharedDraft && isDirty() && !confirm(t("discard"))) return;
   cfg = null;
   sectionId = nextId;
   if (nextId !== "home") setAutoRefresh(false);
   render();
-  void loadSection();
+  void loadSection({ field, sharedDraft });
 }
 
 function setAutoRefresh(on) {
@@ -4186,7 +4419,7 @@ function setBusy(on) {
   busy = on;
   const spinner = root?.querySelector("[data-busy]");
   if (spinner) spinner.hidden = !on;
-  root?.querySelectorAll('.actions [data-act="refresh"]').forEach((b) => { b.disabled = on; });
+  root?.querySelectorAll('.actions [data-act="refresh"], [data-act="search-settings"]').forEach((b) => { b.disabled = on; });
   root?.querySelector("[data-body]")?.setAttribute("aria-busy", on ? "true" : "false");
 }
 
@@ -4275,15 +4508,16 @@ async function loadSection(opts = {}) {
       body.querySelectorAll('input[name="uf-theme"]').forEach((input) => {
         input.addEventListener("change", () => setTheme(input.value));
       });
+      body.querySelector('[data-act="reset"]')?.addEventListener("click", e => openResetDialog(e.currentTarget));
       body.querySelector('[data-act="reload-disk"]')?.addEventListener("click", () => void reloadFromDisk());
       return;
     }
 
     if (section.kind === "presets") {
+      bindPresets(body);
       await loadPresets();
       if (token !== loadToken) return;
       body.innerHTML = renderPresets();
-      bindPresets(body);
       return;
     }
 
@@ -4303,12 +4537,12 @@ async function loadSection(opts = {}) {
     }
 
     // config + selling share the form editor
-    const name = section.kind === "selling" ? "mod" : section.name;
-    const data = await getJson(`${API}/config/${encodeURIComponent(name)}`);
+    const name = section.name;
+    const data = opts.sharedDraft?.draft ?? await getJson(`${API}/config/${encodeURIComponent(name)}`);
     if (token !== loadToken) return;
 
-    const isSelling = section.kind === "selling";
-    cfg = {
+    const isSelling = section.id === "selling";
+    cfg = opts.sharedDraft ?? {
       name,
       original: deepClone(data),
       draft: deepClone(data),
@@ -4316,33 +4550,42 @@ async function loadSection(opts = {}) {
       baseline: JSON.stringify(data, null, 2),
       tab: "form",
       dirty: false,
-      restart: !!section.restart,
-      only: isSelling ? ["showFleaPrice", "showFleaPriceTags", "quickListFromStash", "quickListPriceMode"] : null,
       hasSecret: hasSecretField(data),
     };
+    cfg.restart = !!section.restart;
+    cfg.editor = section.raw ? name : section.id;
 
-    const advHost = !isSelling && (name === "mod" || name === "pricing");
-    const tabs = isSelling ? "" : `<div class="tabs" role="tablist" aria-label="${escapeHtml(section.label)}">
+    const advHost = section.page === "prices";
+    const tabs = isSelling || section.id === "source" ? "" : `<div class="tabs" role="tablist" aria-label="${escapeHtml(section.label)}">
       <button type="button" class="tab" role="tab" data-cfg-tab="form" aria-selected="true">${escapeHtml(t("form.tabForm"))}</button>
       <button type="button" class="tab" role="tab" data-cfg-tab="json" aria-selected="false">${escapeHtml(t("form.tabJson"))}</button>
     </div>`;
 
-    body.innerHTML = `<div class="stack tight">
-      <div class="row">
-        ${tabs}
+    body.innerHTML = `<div class="stack tight editor-layout">
+      ${tabs || section.restart ? `<div class="row editor-tools">${tabs}<span class="grow"></span>
         ${section.restart ? `<span class="pill warn">${escapeHtml(t("restartBadge"))}</span>` : ""}
-        <span class="grow"></span>
-      </div>
+      </div>` : ""}
       ${isSelling ? `<p class="note tight">${escapeHtml(t("selling.hint"))}</p>` : ""}
       ${advHost ? `<div data-advisory>${advisoryHtml()}</div>` : ""}
       <div data-cfg-body>${renderForm()}</div>
-      <p class="note">${escapeHtml(t("form.saveNote"))}${section.restart ? ` ${escapeHtml(t("form.restartNote"))}` : ""}</p>
       <div class="savebar-slot" data-savebar></div>
     </div>`;
 
     bindCfgSection(body, section);
-    if (advHost) void loadAdvisoryData();
+    syncSaveBar();
+    if (advHost) {
+      body.querySelector("[data-advisory]").addEventListener("click", e => {
+        const link = e.target.closest("[data-adv-field]");
+        if (link) openConfigField(link.dataset.advField);
+      });
+      body.querySelector("[data-advisory]").addEventListener("toggle", e => {
+        if (e.target.matches("details.adv") && e.target.isConnected && cfg) cfg.advisoryOpen = e.target.open;
+      }, true);
+      if (opts.field) await loadAdvisoryData();
+      else void loadAdvisoryData();
+    }
     if (!isSelling && ID_SECTIONS.has(name)) void ensureIdNames();
+    if (opts.field && token === loadToken) focusConfigField(opts.field);
   } catch (e) {
     if (token !== loadToken) return;
     const msg = failText(e, t("toast.loadFailed"));

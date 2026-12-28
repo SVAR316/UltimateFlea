@@ -1,4 +1,6 @@
 using System.Text.Json;
+using UltimateFlea.Configs;
+using UltimateFlea.Util;
 
 namespace UltimateFlea.Presets;
 
@@ -17,10 +19,58 @@ public static class PresetCatalog
 {
     public const string ModdedItemsPresetId = "modded_items_flea";
 
-    public static IReadOnlyList<PresetDefinition> All { get; } = Build();
+    public static IReadOnlyList<PresetDefinition> All { get; } = Build().Select(CompleteMode).ToArray();
 
     public static PresetDefinition? Find(string id) =>
         All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    // Every economy mode owns the same settings. Resolve omitted fields against
+    // typed defaults once, never against the mode the player used previously.
+    private static PresetDefinition CompleteMode(PresetDefinition def)
+    {
+        if (def.Kind != PresetKind.Static) return def;
+        var vanilla = def.Id == "vanilla_flat";
+        var live = def.Id == "live_clean";
+        JsonElement Section<T>(string name, T fallback) where T : class
+        {
+            var value = def.Configs!.TryGetValue(name, out var raw)
+                ? raw.Deserialize<T>(JsonFileStore.Config) ?? fallback : fallback;
+            return JsonSerializer.SerializeToElement(value, JsonFileStore.Config);
+        }
+
+        var configs = new Dictionary<string, JsonElement>
+        {
+            ["pool"] = Section("pool", new PoolConfig()),
+            ["pricing"] = Section("pricing", new PricingConfig()),
+            ["economy"] = Section("economy", new EconomyConfig { Wipe = new() { Enabled = false } }),
+            ["events"] = Section("events", new EventsConfig { Enabled = false, Events = [] }),
+            ["trends"] = Section("trends", new TrendsConfig()),
+            ["mod"] = JsonSerializer.SerializeToElement(new
+            {
+                enablePoolManager = !vanilla,
+                enablePricing = !vanilla,
+                enableEconomy = !vanilla && !live,
+                priceSource = vanilla ? "spt" : live ? "tarkovdev" : "local",
+                liveFlea = live,
+                preserveBasePrices = !vanilla,
+                disableTraderPriceFloor = false,
+                offerSpread = live ? "live" : "spt",
+                playerOffersOnly = false,
+            }),
+        };
+        return def with { Configs = configs, Targets = configs.Keys.ToArray(), Partial = ["mod"] };
+    }
+
+    public static string? ActiveId(ConfigManager manager)
+    {
+        var current = All.First(p => p.Kind == PresetKind.Static).Targets.ToDictionary(
+            name => name, name => JsonSerializer.SerializeToElement(manager.GetConfigObject(name), JsonFileStore.Config));
+        return All.FirstOrDefault(p => p.Kind == PresetKind.Static && p.Configs!.All(pair =>
+            pair.Key == "mod"
+                ? pair.Value.EnumerateObject().All(field => current["mod"].TryGetProperty(field.Name, out var value)
+                    && JsonElement.DeepEquals(value, field.Value))
+                : JsonElement.DeepEquals(current[pair.Key], pair.Value)))?.Id;
+    }
 
     private static JsonElement Json(string raw)
     {
@@ -42,10 +92,10 @@ public static class PresetCatalog
     private static IReadOnlyList<PresetDefinition> Build() =>
     [
         Static("vanilla_flat",
-            new("Vanilla / flat", "Ванильный / плоский", "原版／平稳价格"),
-            new("Prices stay near the base values and the market simulation is almost frozen. Resets the pool and pricing configs.",
-                "Цены держатся около базовых, симуляция рынка почти заморожена. Сбрасывает настройки пула и цен.",
-                "价格维持在基准价附近，市场模拟几乎停滞。重置物品池和定价设置。"),
+            new("Vanilla SPT", "Ванила SPT", "原版 SPT"),
+            new("SPT controls prices and availability. Market simulation and wipe bonuses are off.",
+                "Цены и доступность предметов определяет SPT. Симуляция рынка и наценки начала вайпа отключены.",
+                "由 SPT 决定价格和物品供应，关闭市场模拟和新档加价。"),
             ["market"],
             new()
             {
@@ -68,7 +118,7 @@ public static class PresetCatalog
 
         // Removes keycards, armor plates, sniper rifles, machine guns and special items.
         Static("hardcore_scarce",
-            new("Hardcore / scarce", "Хардкор / дефицит", "硬核／物资短缺"),
+            new("Hardcore", "Хардкор", "硬核／物资短缺"),
             new("Removes keycards, armor plates, sniper rifles, machine guns and special items from the flea, raises prices and adds a strong early-wipe premium (works best with the local price source).",
                 "Убирает с барахолки ключ-карты, бронеплиты, снайперские винтовки, пулемёты и спецпредметы, поднимает цены и добавляет сильную наценку в начале вайпа (лучше с локальным источником цен).",
                 "从跳蚤市场移除门禁卡、防弹插板、狙击步枪、机枪和特殊物品，提高整体价格，并在新档初期大幅加价。建议搭配本地价格源使用。"),
@@ -125,14 +175,14 @@ public static class PresetCatalog
                 ["pricing"] = """{"globalMultiplier":1.0,"fixedPrices":{},"itemMultipliers":{},"categoryMultipliers":{"57864a66245977548f04a81f":1.3,"57864a3d24597754843f8721":1.3,"57864c8c245977548867e7f1":1.25,"590c745b86f7743cc433c5f2":1.2,"5c99f98d86f7745c314214b3":1.25,"5485a8684bdc2da71d8b4567":0.9,"5447b5f14bdc2d61278b4567":0.9}}""",
             }),
 
-        // Targets economy, events and trends only. Every multiplier is an estimate of a plausible wipe
+        // Every multiplier is an estimate of a plausible wipe
         // shape; no real price history was available. Worst-case stack, checked by hand: keys at day 0
         // are 1.3 (wipe) x 1.5 (event) x 1.155 (two trends at peak) = 2.25, 3.26 with saturated
         // pressure (x1.45), below maxPriceFactor 3.5. Lowest stack is a pre-wipe sale on armor plates,
         // 0.75 x 0.95 x 0.55 = 0.39, above minPriceFactor 0.35. No category carries two events at once.
         // trends.enabled defaults to false in the model, so the JSON sets it true explicitly.
         Static("live_tarkov",
-            new("Live Tarkov (wipe cycle)", "Живой Тарков (цикл вайпа)", "拟真塔科夫（删档周期）"),
+            new("Wipe cycle", "Цикл вайпа", "拟真塔科夫（删档周期）"),
             new("A 120-day wipe model with early-wipe shortages, a supply glut after the flea opens, mid-wipe ammo and armor inflation and a pre-wipe trader sale. The multipliers are estimates of a typical wipe shape, not real Tarkov price data, and no market history is replayed. Replaces your economy, events and trends configs; best with the local price source.",
                 "Модель вайпа на 120 дней: дефицит в начале, избыток после открытия барахолки, рост цен на патроны и броню в середине и распродажа торговцев перед вайпом. Множители представляют собой оценку типичной формы вайпа, а не реальные цены Таркова, и история рынка не воспроизводится. Заменяет ваши настройки economy, events и trends; лучше с локальным источником цен.",
                 "模拟 120 天的删档周期。新档初期物资短缺，跳蚤市场开放后供过于求，中期弹药和护甲涨价，删档前商人打折促销。倍率根据典型的市场走势估算，未使用塔科夫的真实价格数据，也不会重现历史行情。替换经济、事件和趋势配置。建议搭配本地价格源使用。"),
@@ -176,29 +226,13 @@ public static class PresetCatalog
                     """,
             }),
 
-        // mod is partial: only the four keys below are written, so enabled / pvePrices / quickListFromStash /
-        // tarkovMarketApiKey etc. keep their values. Applying also runs ResetService (price cache + state).
-        new("live_clean",
-            new("Live tarkov.dev prices (clean)", "Чистый live tarkov.dev", "tarkov.dev 实时价格（重置配置）"),
-            new("Switches the flea to live tarkov.dev prices from a clean state. Overwrites your pool, pricing, economy, events and trends configs (pool reset to defaults, no multipliers, early-wipe bump off, events and trends off) and changes four keys in mod: liveFlea, priceSource, preserveBasePrices, offerSpread; other mod keys, including pvePrices, are left as they are. Also clears the price cache and economy state and refetches live prices, which can take a while. Each offer is spread around the live reference price using that item's own 24h low/high from tarkov.dev (offerSpread \"live\"); items without that data use SPT's normal 0.8-1.2 spread. Set offerSpread to \"exact\" yourself if you want every offer at exactly the reference price.",
-                "Переключает барахолку на живые цены tarkov.dev с чистого состояния. Перезаписывает ваши конфиги pool, pricing, economy, events и trends (пул по умолчанию, без множителей, наценка начала вайпа выключена, события и тренды выключены) и меняет четыре ключа в mod: liveFlea, priceSource, preserveBasePrices, offerSpread; остальные ключи mod, включая pvePrices, не трогает. Также очищает кэш цен и состояние экономики и заново загружает живые цены, это может занять время. Разброс цен лотов берётся для каждого предмета из его собственных минимума и максимума за 24 часа с tarkov.dev (offerSpread \"live\"); для предметов без этих данных действует обычный разброс SPT 0.8-1.2. Если нужны лоты ровно по справочной цене, сами поставьте offerSpread в \"exact\".",
-                "重置市场并切换到 tarkov.dev 实时价格。覆盖 pool、pricing、economy、events 和 trends 配置，将物品池恢复为默认设置，移除价格倍率，关闭新档初期加价、事件和趋势。mod 配置中仅修改 liveFlea、priceSource、preserveBasePrices 和 offerSpread，保留 pvePrices 等其他设置。同时清空价格缓存和经济状态，重新获取实时价格，这可能需要一些时间。offerSpread 设为“live”时，每件物品的报价围绕实时参考价浮动，浮动范围取自 tarkov.dev 上该物品过去 24 小时的最低价和最高价。缺少此数据时，使用 SPT 默认的 0.8 至 1.2 倍范围。如果希望所有报价都等于参考价，请手动将 offerSpread 设为“exact”。"),
-            ["market", "pool", "pricing", "events", "trends", "mod"],
-            [],
-            PresetKind.Static,
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal)
-            {
-                ["mod"] = Json("""{"liveFlea":true,"priceSource":"tarkovdev","preserveBasePrices":true,"offerSpread":"live"}"""),
-                ["pool"] = Json("""{"mode":"blacklist","add":[],"remove":[],"addCategories":[],"removeCategories":[],"nestedCategories":true,"useLiveBlacklist":false}"""),
-                ["pricing"] = Json("""{"globalMultiplier":1.0,"fixedPrices":{},"itemMultipliers":{},"categoryMultipliers":{}}"""),
-                ["economy"] = Json("""{"simIntervalMinutes":60,"demandPerBuy":0.03,"supplyPerSell":0.03,"priceElasticity":0.3,"decayPerTick":0.08,"settleSpeed":0.1,"noise":0.03,"minPriceFactor":0.7,"maxPriceFactor":2.0,"wipe":{"enabled":false,"startLengthDays":14,"startMultiplier":1.8,"forceWithLivePrices":false}}"""),
-                ["events"] = Json("""{"enabled":false,"events":[]}"""),
-                ["trends"] = Json("""{"enabled":false,"trends":[]}"""),
-            })
-        {
-            Partial = ["mod"],
-            ResetsData = true,
-        },
+        Static("live_clean",
+            new("Live prices", "Цены tarkov.dev", "实时价格"),
+            new("Use tarkov.dev prices and offer ranges without simulated demand, events or wipe bonuses.",
+                "Цены и разброс предложений берутся с tarkov.dev. Симуляция спроса, события и наценки вайпа отключены.",
+                "采用 tarkov.dev 的价格及报价范围，关闭需求模拟、事件和新档加价。"),
+            ["market"],
+            new()) with { ResetsData = true },
 
         // No ids on purpose: item ids are specific to each mod release, so the TPL set is computed
         // from the live server when the preset is shown or applied (see ModdedItemsDetector).

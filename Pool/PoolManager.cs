@@ -18,7 +18,32 @@ public class PoolManager(
     RagfairConfig ragfairConfig,
     ItemBlacklistCleaner itemBlacklistCleaner)
 {
+    private readonly object _gate = new();
+    private readonly Dictionary<MongoId, (bool Sellable, bool Blacklisted)> _originals = new();
+
     public void Apply()
+    {
+        lock (_gate)
+        {
+            var blacklist = ragfairConfig.Dynamic.Blacklist.Custom;
+            var custom = blacklist.ToHashSet();
+            foreach (var (tpl, old) in _originals)
+            {
+                if (templates.Items.TryGetValue(tpl, out var item) && item.Properties is not null)
+                    item.Properties.CanSellOnRagfair = old.Sellable;
+                if (old.Blacklisted) custom.Add(tpl);
+                else custom.Remove(tpl);
+            }
+            _originals.Clear();
+            itemBlacklistCleaner.Restore();
+            if (configManager.Mod.Enabled && configManager.Mod.EnablePoolManager)
+                ApplyRules(custom);
+            blacklist.Clear();
+            foreach (var tpl in custom) blacklist.Add(tpl);
+        }
+    }
+
+    private void ApplyRules(HashSet<MongoId> custom)
     {
         var poolConfig = configManager.Pool;
         var items = templates.Items;
@@ -64,9 +89,6 @@ public class PoolManager(
 
         // Rebuild the ragfair custom blacklist through a set: calling Remove/Add per item over the
         // whole item DB is O(n^2) while Custom is a list.
-        var customBlacklist = ragfairConfig.Dynamic.Blacklist.Custom;
-        var custom = customBlacklist.ToHashSet();
-
         foreach (var (tpl, item) in items)
         {
             if (item.Properties is null)
@@ -94,6 +116,7 @@ public class PoolManager(
                 continue;
             }
 
+            _originals[tpl] = (item.Properties.CanSellOnRagfair, custom.Contains(tpl));
             if (decision.Value)
             {
                 item.Properties.CanSellOnRagfair = true;
@@ -107,12 +130,6 @@ public class PoolManager(
                 custom.Add(tpl);
                 disabled++;
             }
-        }
-
-        customBlacklist.Clear();
-        foreach (var tpl in custom)
-        {
-            customBlacklist.Add(tpl);
         }
 
         var clearedItemBlacklist = itemBlacklistCleaner.Unblacklist(toUnblacklist);

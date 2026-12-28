@@ -19,9 +19,6 @@ public class PresetService(
     ModdedItemsDetector moddedItems,
     TemplateTable templates)
 {
-    // Two simultaneous applies would interleave their per-config saves and leave a mix of both presets.
-    private readonly object _applyGate = new();
-
     public IReadOnlyList<PresetSummary> List()
     {
         // Probed once per listing, not per preset.
@@ -105,44 +102,78 @@ public class PresetService(
         return new(en + ".", ru + ".", zh + "。");
     }
 
-    public PresetApplyResult Apply(PresetDefinition def)
+    public PresetApplyResult Apply(PresetDefinition def) =>
+        configManager.WithConfigWriteLock(() => ApplyLocked(def));
+
+    private PresetApplyResult ApplyLocked(PresetDefinition def)
     {
-        lock (_applyGate)
+        if (!TryResolve(def, out var configs, out var resolveError, out var summary))
         {
-            if (!TryResolve(def, out var configs, out var resolveError, out var summary))
-            {
-                return new([], false, null, resolveError, 400);
-            }
+            return new([], false, null, resolveError, 400);
+        }
 
-            var applied = new List<string>();
-            var restart = false;
-
+        var originals = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        var bodies = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        try
+        {
             foreach (var (name, rawBody) in configs)
             {
-                var body = def.Partial.Contains(name, StringComparer.Ordinal) ? MergeOver(name, rawBody) : rawBody;
-                if (!configManager.TrySaveConfig(name, body, out var error, out var restartRecommended))
-                {
-                    logger.Error($"[UltimateFlea] Preset '{def.Id}' stopped at '{name}': {error}");
+                originals[name] = JsonSerializer.SerializeToElement(configManager.GetConfigObject(name), JsonFileStore.Config);
+                bodies[name] = def.Partial.Contains(name, StringComparer.Ordinal) ? MergeOver(name, rawBody) : rawBody;
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.Error($"[UltimateFlea] Could not prepare preset '{def.Id}': {ex.Message}", ex);
+            return new([], false, null, new LocalizedText(
+                $"Could not prepare preset: {ex.Message}",
+                $"Не удалось подготовить пресет: {ex.Message}",
+                $"无法准备预设：{ex.Message}"), 400);
+        }
 
-                    // Earlier configs are already on disk and live; no rollback, so say exactly what happened.
-                    // The technical detail after the colon comes from the server and is not translated.
-                    var saved = string.Join(", ", applied);
-                    LocalizedText message = applied.Count == 0
-                        ? new($"Could not apply '{name}': {error}", $"Не удалось применить '{name}': {error}", $"无法应用“{name}”：{error}")
-                        : new(
-                            $"Preset partially applied. Saved: {saved}. Failed on '{name}': {error}. Remaining configs were not changed.",
-                            $"Пресет применён частично. Сохранено: {saved}. Ошибка на '{name}': {error}. Остальные настройки не менялись.",
-                            $"预设仅部分生效。已保存 {saved}。应用“{name}”时出错：{error}。其余配置未更改。");
-                    return new(applied, restart, null, message, 400);
+        var applied = new List<string>();
+        var restart = false;
+        var restartByName = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        foreach (var (name, body) in bodies)
+        {
+            if (!configManager.TrySaveConfig(name, body, out var error, out var restartRecommended))
+            {
+                logger.Error($"[UltimateFlea] Preset '{def.Id}' stopped at '{name}': {error}");
+
+                // Restore in reverse order, retaining failed restorations in the result.
+                foreach (var savedName in applied.ToArray().Reverse())
+                {
+                    if (configManager.TrySaveConfig(savedName, originals[savedName], out var restoreError, out _))
+                    {
+                        applied.Remove(savedName);
+                    }
+                    else
+                    {
+                        logger.Error($"[UltimateFlea] Could not restore '{savedName}' after preset failure: {restoreError}");
+                    }
                 }
 
-                applied.Add(name);
-                restart |= restartRecommended;
+                restart = applied.Any(n => restartByName[n]);
+                var saved = string.Join(", ", applied);
+                LocalizedText message = applied.Count == 0
+                    ? new($"Could not apply '{name}': {error}. Previous changes were restored.",
+                        $"Не удалось применить '{name}': {error}. Предыдущие изменения отменены.",
+                        $"无法应用“{name}”：{error}。先前的更改已恢复。")
+                    : new(
+                        $"Could not apply '{name}': {error}. Could not restore: {saved}.",
+                        $"Не удалось применить '{name}': {error}. Не удалось восстановить: {saved}.",
+                        $"无法应用“{name}”：{error}。无法恢复：{saved}。");
+                return new(applied, restart, null, message, 400);
             }
 
-            logger.Success($"[UltimateFlea] Applied preset '{def.Id}' ({string.Join(", ", applied)})");
-            return new(applied, restart, LocalizedText.Join(summary, UnknownIdWarning(configs)), null, 200);
+            applied.Add(name);
+            restartByName[name] = restartRecommended;
+            restart |= restartRecommended;
         }
+
+        logger.Success($"[UltimateFlea] Applied preset '{def.Id}' ({string.Join(", ", applied)})");
+        return new(applied, restart, LocalizedText.Join(summary, UnknownIdWarning(configs)), null, 200);
     }
 
     /// <summary>The current config as JSON with the preset's keys laid over it (shallow, per top-level key).</summary>

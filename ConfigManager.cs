@@ -112,6 +112,24 @@ public class ConfigManager(
 
     public bool TrySaveConfig(string name, JsonElement body, out string error, out bool restartRecommended)
     {
+        lock (_publishGate)
+        {
+            return SaveConfigLocked(name, body, out error, out restartRecommended);
+        }
+    }
+
+    // Monitor locks are reentrant, so a batch can use the normal save path while
+    // excluding individual saves and reloads for the entire operation.
+    internal T WithConfigWriteLock<T>(Func<T> action)
+    {
+        lock (_publishGate)
+        {
+            return action();
+        }
+    }
+
+    private bool SaveConfigLocked(string name, JsonElement body, out string error, out bool restartRecommended)
+    {
         error = string.Empty;
         restartRecommended = false;
 
@@ -157,16 +175,21 @@ public class ConfigManager(
             return false;
         }
 
-        lock (_publishGate)
-        {
-            slot.Set(this, staged);
-        }
+        slot.Set(this, staged);
 
         logger.Success($"[UltimateFlea] Saved {slot.FileName}");
         return true;
     }
 
     private void LoadAllFromDisk()
+    {
+        lock (_publishGate)
+        {
+            LoadAllFromDiskLocked();
+        }
+    }
+
+    private void LoadAllFromDiskLocked()
     {
         var staged = new Dictionary<string, object>(Slots.Length, StringComparer.Ordinal);
 
@@ -177,12 +200,9 @@ public class ConfigManager(
             staged[slot.Name] = value;
         }
 
-        lock (_publishGate)
+        foreach (var slot in Slots)
         {
-            foreach (var slot in Slots)
-            {
-                slot.Set(this, staged[slot.Name]);
-            }
+            slot.Set(this, staged[slot.Name]);
         }
     }
 
@@ -333,7 +353,7 @@ public class ConfigManager(
         {
             logger.Warning(
                 "[UltimateFlea] levels.json still has baseTable/useSptDefaults/lockBuying/lockSelling from the SPT 4 version. " +
-                "They are ignored: SPT 5 has a native flea level lock, levels.json only holds overrides now (enabled, minUserLevel, items, categories).");
+                "They are ignored: SPT 5 has a native flea level lock, levels.json only holds overrides now.");
         }
 
         levels.BaseTable = null;

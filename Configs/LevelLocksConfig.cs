@@ -16,6 +16,14 @@ public record LevelLocksConfig
     [JsonPropertyName("minUserLevel")]
     public int MinUserLevel { get; set; }
 
+    /// <summary>Replace native levels within configured handbook branches. The most specific rule wins.</summary>
+    [JsonPropertyName("overrideChildLevels")]
+    public bool OverrideChildLevels { get; set; }
+
+    /// <summary>Temporarily open the flea from level one, keeping the saved rules intact.</summary>
+    [JsonPropertyName("unlockAllLevels")]
+    public bool UnlockAllLevels { get; set; }
+
     /// <summary>Item TPL -> RagfairLevelToTrade of that item. 0 clears the item's own lock, -1 = never tradeable.</summary>
     [JsonPropertyName("items")]
     public Dictionary<string, int> Items { get; set; } = new();

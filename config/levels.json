@@ -1,6 +1,8 @@
 {
   "enabled": true,
   "minUserLevel": 0,
+  "overrideChildLevels": false,
+  "unlockAllLevels": false,
   "items": {},
   "categories": {}
 }

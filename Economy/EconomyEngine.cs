@@ -44,6 +44,7 @@ public class EconomyEngine(
         {
             lock (_gate)
             {
+                priceApplier.Restore();
                 _state = new ConcurrentDictionary<MongoId, ItemMarketState>();
                 _catalog = ItemCatalog.Empty;
             }
@@ -71,6 +72,7 @@ public class EconomyEngine(
             throw new InvalidOperationException(resetError);
         }
 
+        priceApplier.Restore();
         wipeStage.WarnIfSuppressed();
 
         var pricing = configManager.Pricing;

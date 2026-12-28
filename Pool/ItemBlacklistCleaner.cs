@@ -21,6 +21,19 @@ public class ItemBlacklistCleaner(
 
     private static int _missingCacheWarned;
 
+    private readonly HashSet<MongoId> _removedConfig = new();
+    private readonly HashSet<MongoId> _removedCache = new();
+
+    public void Restore()
+    {
+        foreach (var tpl in _removedConfig)
+            if (!itemConfig.Blacklist.Contains(tpl)) itemConfig.Blacklist.Add(tpl);
+        if (CacheField?.GetValue(itemFilterService) is HashSet<MongoId> cache)
+            cache.UnionWith(_removedCache);
+        _removedConfig.Clear();
+        _removedCache.Clear();
+    }
+
     public int Unblacklist(IEnumerable<MongoId> tpls)
     {
         var cache = CacheField?.GetValue(itemFilterService) as HashSet<MongoId>;
@@ -39,6 +52,8 @@ public class ItemBlacklistCleaner(
         {
             var fromConfig = itemConfig.Blacklist.Remove(tpl);
             var fromCache = cache?.Remove(tpl) ?? false;
+            if (fromConfig) _removedConfig.Add(tpl);
+            if (fromCache) _removedCache.Add(tpl);
             if (fromConfig || fromCache)
             {
                 cleared++;

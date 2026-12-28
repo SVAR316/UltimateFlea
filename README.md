@@ -267,12 +267,22 @@ SPT 5.0 has its own flea level lock (handbook category `RagfairLevelToTrade`, it
 | --- | --- |
 | `enabled` | Apply the overrides below. Off restores SPT's own values (no restart needed) |
 | `minUserLevel` | Overrides the flea unlock level (`RagFair.minUserLevel`, SPT default 15). `0` (default) keeps SPT's value |
+| `overrideChildLevels` | Replace levels throughout each selected Handbook branch. Defaults to `false` |
+| `unlockAllLevels` | Open the flea at level 1 and clear all item and category level locks while active. Defaults to `false` |
 | `items` | Item TPL -> `RagfairLevelToTrade` of that item |
 | `categories` | Handbook category ID -> `RagfairLevelToTrade` of that category (every item below it inherits it) |
 
-Levels: a positive number is the required player level, `0` clears the lock set on **that** item/category, `-1` means never tradeable. SPT locks an offer when the item **or any category above it** requires more than the player's level, so `0` on an item does not open an item inside a locked category: set the category to `0` and lock the items you still want locked. Overrides are re-applied on save, preset apply and reload; removing an override restores the SPT value that was there before. Trader offers are never locked.
+A positive number sets the required player level. `0` clears a lock and `-1` blocks trading at any level. By default SPT checks the item and all its parent categories. Lowering a category level leaves stricter rules on its children in place.
+
+With **Override child levels** enabled, each configured category replaces native levels in its entire branch. An explicit item rule wins over the nearest configured category. For example, set Barter items to 20, Electronics to 18 and Graphics card to 16 to unlock the card at 16. The global minimum and categories above the selected branch still apply. Rules outside the branch keep their normal behavior.
+
+To open the entire flea from level 1, choose **Levels → Remove all level restrictions** and save. This temporarily overrides even `-1` level rules. **Restore saved restrictions** reapplies your saved rules after you save again. This does not change trading bans, the offer pool or trader loyalty requirements.
+
+Overrides are reapplied on save, preset apply and reload. Removing an override restores the previous SPT value. Trader offers bypass this level check.
 
 The old SPT 4 keys (`baseTable`, `useSptDefaults`, `lockBuying`, `lockSelling`) and `config/levels_bundled.json` are gone; an old `levels.json` still loads, those keys are ignored with one warning and dropped on the next save.
+
+For category levels, use the picker in the dashboard under Levels → Categories. Search by name or ID. For manual edits, use `Categories[].Id` from `SPT_Runtime/SPT_Data/database/templates/handbook.json`. Item base class IDs from `items.json` do not work here.
 
 Example: flea from level 20, graphics card from level 30, armor category from level 25, Assault rifles unlocked:
 
@@ -280,12 +290,14 @@ Example: flea from level 20, graphics card from level 30, armor category from le
 {
   "enabled": true,
   "minUserLevel": 20,
+  "overrideChildLevels": false,
+  "unlockAllLevels": false,
   "items": {
     "57347ca924597744596b4e71": 30
   },
   "categories": {
-    "5448e54d4bdc2dcc718b4568": 25,
-    "5447b5f14bdc2d61278b4567": 0
+    "5b5f701386f774093f2ecf0f": 25,
+    "5b5f78fc86f77409407a7f90": 0
   }
 }
 ```
@@ -342,25 +354,31 @@ python tools/generate_bundles.py --input items.json # uses an already-downloaded
 
 It rewrites `config/pool_bundled.json` and prints the `noFlea` count.
 
-## Presets
+## Economy types
 
-Presets are one-click bundles of settings, available over the web API (`/ultimateflea/api/presets`) and the dashboard. A preset **replaces** each config file it targets (the other files are untouched), and goes through the same validation, clamping and atomic save as editing a config by hand. A `.bak` copy of the previous file is kept next to it. After a pool preset the flea pool is re-applied immediately; pricing and economy changes may need a server restart.
+Open **Economy type** to preview a market and confirm one switch. The current type is inferred from saved settings. After manual changes the dashboard shows **Custom settings** unless the values match another type. Restart SPT after switching so startup patches and item availability reflect the new settings.
 
-| Id | Touches | What it does |
-|---|---|---|
-| `vanilla_flat` | pool, pricing, economy | Base prices, almost frozen simulation; resets pool and pricing. |
-| `casual_cheap` | pricing, economy | About 25% cheaper, gentle market. |
-| `hardcore_scarce` | pool, pricing, economy | Removes keycards, armor plates, sniper rifles, machine guns and special items; higher prices; strong early-wipe premium. |
-| `volatile_market` | economy | Strong reaction to trades and noise. |
-| `stable_market` | economy | Weak reaction, little noise. |
-| `early_wipe` | economy | Long, strong price premium at wipe start (best with `priceSource: local`). |
-| `barter_friendly` | pricing | Barter, keys and electronics worth more; guns and ammo slightly less. |
-| `live_tarkov` | economy, events, trends | A 120-day wipe model (early shortages, supply glut after flea unlock, mid-wipe ammo and armor inflation, pre-wipe trader sale). Estimated shape, not real price data; best with the local price source. Replaces all three configs and turns events and trends on. |
-| `modded_items_flea` | pool | Puts tradable items added by your installed mods on the flea (computed at apply time). |
+Each switch replaces the item pool, pricing, economy, events and trends, plus the market options in `mod.json`. It preserves level rules, client preferences, API keys and the master switch. Simulated markets back up and rebuild economy state. Live prices also refresh the provider cache. Vanilla hands pricing and availability back to SPT after restart.
+
+| API ID | Economy |
+|---|---|
+| `vanilla_flat` | Native SPT prices and item availability |
+| `casual_cheap` | 25% lower base prices and gentle fluctuations |
+| `hardcore_scarce` | Scarcer equipment, higher prices and an early wipe premium |
+| `volatile_market` | Strong reactions to trades and price noise |
+| `stable_market` | Small fluctuations and low sensitivity to trades |
+| `early_wipe` | A strong premium that fades over a month |
+| `barter_friendly` | Higher prices for barter goods and lower prices for weapons and ammunition |
+| `live_tarkov` | A simulated 120-day wipe cycle with events and trends |
+| `live_clean` | Live tarkov.dev prices without simulated demand |
+
+The existing `/ultimateflea/api/presets` endpoint includes `activeId`. A null value means custom settings.
 
 Item ids in a preset that your item database does not know are ignored, and the apply response carries a `warning` listing them.
 
-### Modded items preset
+### Modded items
+
+Under **Pool**, choose **Add items from installed mods**, review the draft and save. This action is separate from the economy selector.
 
 `modded_items_flea` forces every tradable item added by your installed mods onto the flea. No item id is hardcoded. An item counts as added by a mod when it is not in the vanilla item list that ships with your server (`SPT_Data/database/templates/items.json`), or when SPT's mod item cache credits it to a mod; the cache alone is not used because it can be empty even with mods installed. Items whose mod cannot be pinned down are included too, since they are still not vanilla. Quest items, unsaleable items, containers (loot containers, stashes, corpses) and items with no flea or handbook price are skipped. The result is merged into `pool.json` `add`; your other pool settings stay. The apply response `warning` says how many items were added, from which mods, and how many were of unknown source. The preset is unavailable, with a reason, when no such items exist. The `unavailableReason`, `warning` and `error` fields of the preset API are objects with `en` and `ru` text.
 
@@ -372,7 +390,7 @@ Some mods ship items with `CanSellOnRagfair` set to false. You can force any suc
 
 ### Partial failure
 
-If a preset touches several configs and a later one fails to save, the earlier ones stay applied (there is no rollback). The response is HTTP 400 with `error` explaining which config failed, plus `applied` listing what was saved.
+If a file fails to save, the server tries to restore earlier files in reverse order. HTTP 400 includes the error and lists any files it could not restore in `applied`. A subsequent cache or simulation reset failure is reported as a warning.
 
 ## Item catalogue endpoint
 

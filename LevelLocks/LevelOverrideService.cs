@@ -64,59 +64,101 @@ public class LevelOverrideService(
 
             var cfg = configManager.Levels;
 
-            foreach (var (raw, level) in cfg.Items)
+            var categories = templates.Handbook.Categories.ToDictionary(c => c.Id);
+            var itemLevels = new Dictionary<MongoId, int>();
+            var categoryLevels = new Dictionary<MongoId, int>();
+
+            if (cfg.UnlockAllLevels)
             {
-                if (!TryParse(raw, level, "items", out var id))
+                foreach (var (id, item) in templates.Items)
                 {
-                    continue;
+                    if (item.Properties is { RagfairLevelToTrade: not 0 }) itemLevels[id] = 0;
+                }
+                foreach (var (id, category) in categories)
+                {
+                    if (category.RagfairLevelToTrade.GetValueOrDefault() != 0) categoryLevels[id] = 0;
+                }
+            }
+            else
+            {
+                foreach (var (raw, level) in cfg.Items)
+                {
+                    if (!TryParse(raw, level, "items", out var id)) continue;
+                    if (!templates.Items.TryGetValue(id, out var item) || item.Properties is null)
+                    {
+                        logger.Warning($"[UltimateFlea] levels.json items: unknown item {raw}, ignored.");
+                        continue;
+                    }
+                    itemLevels[id] = level;
                 }
 
-                if (!templates.Items.TryGetValue(id, out var item) || item.Properties is null)
+                foreach (var (raw, level) in cfg.Categories)
                 {
-                    logger.Warning($"[UltimateFlea] levels.json items: unknown item {raw}, ignored.");
-                    continue;
+                    if (!TryParse(raw, level, "categories", out var id)) continue;
+                    if (!categories.ContainsKey(id))
+                    {
+                        logger.Warning($"[UltimateFlea] levels.json categories: unknown handbook category {raw}, ignored.");
+                        continue;
+                    }
+                    categoryLevels[id] = level;
                 }
 
-                _originalItems.TryAdd(id, item.Properties.RagfairLevelToTrade);
+                if (cfg.OverrideChildLevels && categoryLevels.Count > 0)
+                {
+                    // SPT checks every ancestor. Move branch rules to the items so a lower
+                    // explicit exception can win without clearing any unrelated ancestors.
+                    var branches = new Dictionary<MongoId, int>();
+                    foreach (var id in categories.Keys)
+                    {
+                        MongoId? current = id;
+                        for (var depth = 0; depth < 32 && current is { } key; depth++)
+                        {
+                            if (categoryLevels.TryGetValue(key, out var level))
+                            {
+                                branches[id] = level;
+                                break;
+                            }
+                            if (!categories.TryGetValue(key, out var parent)) break;
+                            current = parent.ParentId;
+                        }
+                    }
+                    foreach (var entry in templates.Handbook.Items)
+                    {
+                        if (branches.TryGetValue(entry.ParentId, out var level))
+                            itemLevels.TryAdd(entry.Id, level);
+                    }
+                    foreach (var id in branches.Keys) categoryLevels[id] = 0;
+                }
+            }
+
+            foreach (var (id, level) in itemLevels)
+            {
+                if (!templates.Items.TryGetValue(id, out var item) || item.Properties is null) continue;
+                _originalItems[id] = item.Properties.RagfairLevelToTrade;
                 item.Properties.RagfairLevelToTrade = level;
                 _appliedItems++;
             }
-
-            var categories = templates.Handbook.Categories.ToDictionary(c => c.Id);
-            foreach (var (raw, level) in cfg.Categories)
+            foreach (var (id, level) in categoryLevels)
             {
-                if (!TryParse(raw, level, "categories", out var id))
-                {
-                    continue;
-                }
-
-                if (!categories.TryGetValue(id, out var category))
-                {
-                    logger.Warning($"[UltimateFlea] levels.json categories: unknown handbook category {raw}, ignored.");
-                    continue;
-                }
-
-                _originalCategories.TryAdd(id, category.RagfairLevelToTrade);
+                var category = categories[id];
+                _originalCategories[id] = category.RagfairLevelToTrade;
                 category.RagfairLevelToTrade = level;
                 _appliedCategories++;
             }
 
-            if (cfg.MinUserLevel > 0)
+            var minLevel = cfg.UnlockAllLevels ? 1 : cfg.MinUserLevel;
+            if (minLevel > 0)
             {
                 var ragfair = globals.Configuration.RagFair;
-                if (!_minUserLevelTouched)
-                {
-                    _originalMinUserLevel = ragfair.MinUserLevel;
-                    _minUserLevelTouched = true;
-                }
-
-                ragfair.MinUserLevel = cfg.MinUserLevel;
+                _originalMinUserLevel = ragfair.MinUserLevel;
+                _minUserLevelTouched = true;
+                ragfair.MinUserLevel = minLevel;
             }
 
             logger.Success(
                 $"[UltimateFlea] Level overrides applied on top of SPT's native lock: {_appliedItems} items, " +
                 $"{_appliedCategories} categories" +
-                (cfg.MinUserLevel > 0 ? $", flea unlock level {cfg.MinUserLevel}." : "."));
+                (minLevel > 0 ? $", flea unlock level {minLevel}." : "."));
         }
     }
 

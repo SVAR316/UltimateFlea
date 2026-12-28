@@ -139,7 +139,7 @@ public class DashboardController(
 
     [HttpGet("presets")]
     public IActionResult ListPresets() =>
-        new JsonResult(new PresetListResponse(presets.List()), JsonOptions);
+        new JsonResult(new PresetListResponse(presets.List(), PresetCatalog.ActiveId(configManager)), JsonOptions);
 
     [HttpGet("presets/{id}")]
     public IActionResult GetPreset(string id)
@@ -158,8 +158,19 @@ public class DashboardController(
         return new JsonResult(new PresetDetailResponse(def.Id, configs, def.Partial, def.ResetsData), JsonOptions);
     }
 
+    // Keep the pool rebuild and any price refresh in the same operation as the switch.
+    private static readonly SemaphoreSlim ModeSwitch = new(1, 1);
+
     [HttpPost("presets/{id}/apply")]
     public IActionResult ApplyPreset(string id)
+    {
+        if (!ModeSwitch.Wait(0))
+            return Conflict(new { error = new LocalizedText("A switch is in progress.", "Смена экономики уже выполняется.", "正在切换经济模式。") });
+        try { return ApplyPresetCore(id); }
+        finally { ModeSwitch.Release(); }
+    }
+
+    private IActionResult ApplyPresetCore(string id)
     {
         var def = presets.Find(id);
         if (def is null)
@@ -173,7 +184,7 @@ public class DashboardController(
 
         // Same side effects as SaveConfig, once per touched config, even after a partial failure:
         // whatever was saved is live and must also reach the item DB.
-        if (result.Applied.Contains("pool") && configManager.Mod.EnablePoolManager)
+        if (result.Applied.Contains("pool"))
         {
             try { poolManager.Apply(); }
             catch (Exception ex) { restart = true; warning = LocalizedText.Join(warning, Technical(ex.Message)); }
@@ -210,6 +221,12 @@ public class DashboardController(
                     $"预设已应用，但数据重置未完成：{reset.Error?.Zh}。请在设置中重置。"));
             }
         }
+        else if (def.Kind == PresetKind.Static && configManager.Mod.Enabled)
+        {
+            // Clear accumulated price pressure when changing economies. Keep provider caches.
+            try { economyEngine.Initialize(refreshPrices: true, resetState: true); }
+            catch (Exception ex) { restart = true; warning = LocalizedText.Join(warning, Technical(ex.Message)); }
+        }
 
         return Ok(new { ok = true, applied = result.Applied, restartRecommended = restart, warning });
     }
@@ -228,10 +245,7 @@ public class DashboardController(
     {
         configManager.ReloadFromDisk();
 
-        if (configManager.Mod.EnablePoolManager)
-        {
-            poolManager.Apply();
-        }
+        poolManager.Apply();
 
         levelOverrides.Apply();
 

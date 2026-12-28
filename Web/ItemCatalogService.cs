@@ -37,7 +37,8 @@ public sealed record CatalogPayload(
     string Version,
     IReadOnlyList<CatalogSource> Sources,
     IReadOnlyList<CatalogCategory> Categories,
-    IReadOnlyList<CatalogItem> Items);
+    IReadOnlyList<CatalogItem> Items,
+    IReadOnlyList<CatalogCategory> HandbookCategories);
 
 /// <summary>Serialised catalogue, ready to send. Immutable; one instance per process.</summary>
 public sealed record CatalogBlob(byte[] Json, byte[] Gzip, string ETag);
@@ -209,11 +210,35 @@ public class ItemCatalogService(
             categories.Add(new CatalogCategory(catId, nameEn, nameRu, nameZh, icon));
         }
 
+        // Level overrides use handbook IDs. Their locale keys have no " Name" suffix.
+        var handbookById = templates.Handbook.Categories.ToDictionary(c => c.Id);
+        string HandbookPath(HandbookCategory category, Dictionary<string, string> locale)
+        {
+            var names = new Stack<string>();
+            for (var depth = 0; depth < 32; depth++)
+            {
+                var key = category.Id.ToString();
+                names.Push(Pick(locale, key) ?? Pick(en, key) ?? key);
+                if (category.ParentId is not { } parent || !handbookById.TryGetValue(parent, out var next)) break;
+                category = next;
+            }
+            return string.Join(" / ", names);
+        }
+
+        var handbookCategories = handbookById.Values.Select(category =>
+        {
+            var id = category.Id.ToString();
+            var icon = category.Icon;
+            return new CatalogCategory(id, HandbookPath(category, en), HandbookPath(category, ru), HandbookPath(category, zh),
+                !string.IsNullOrEmpty(icon) && RouterServes(icon) ? icon : null);
+        }).ToList();
+
         var payload = new CatalogPayload(
             ModMetadata.AssemblyVersion,
             guidToSource.Values.OrderBy(s => s.Id).ToList(),
             categories,
-            rows);
+            rows,
+            handbookCategories);
 
         _icons = icons;
         var json = JsonSerializer.SerializeToUtf8Bytes(payload, JsonOptions);
